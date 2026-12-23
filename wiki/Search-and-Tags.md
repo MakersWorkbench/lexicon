@@ -6,6 +6,7 @@ Press `/` and type. Search looks at names, tags, folders, part names, material n
 - **Plurals:** `trucks` finds `truck`.
 - **Other words for the same thing:** `lorry` finds trucks, `stone` finds rocks, `shiny` finds glossy materials.
 - **Joined words:** `paperpunch` finds `Paper punch`.
+- **Small words:** `a`, `the`, `with` and others like them are skipped, so you can type a whole phrase.
 - **Too many words:** if nothing has all of them, you get what has the most, and a note saying so.
 
 ## Being exact
@@ -15,7 +16,7 @@ Press `/` and type. Search looks at names, tags, folders, part names, material n
 | `"paper punch"` | Exactly that phrase |
 | `truck -wheel` | Trucks, without anything that mentions a wheel |
 | `tag:vehicle` | Anything with that tag |
-| `kind:model` | One kind: `model`, `blender`, `material` or `texture` |
+| `kind:model` | One kind: `model`, `playable`, `blender`, `material` or `texture` |
 | `game:storm` | One game, by any part of its name |
 | `category:building` | One category |
 | `status:approved` | One status |
@@ -34,6 +35,7 @@ Lexicon tags every asset by itself, from what the asset is. You see them in gray
 | --- | --- |
 | Anything | Its kind, category, file type, and useful words from its name and folders |
 | Models | `low poly`, `high poly`, `animated`, `rigged`, `textured`, `has skins` |
+| Playables | `playable`, `working code`, `has tests`, `3d` |
 | Materials | A color such as `red` or `brown`, `metallic`, `glossy`, `matte`, `transparent`, `glowing` |
 | Textures | `normal map`, `color map`, `roughness map`, and size as `1k`, `2k`, `4k` or `8k` |
 

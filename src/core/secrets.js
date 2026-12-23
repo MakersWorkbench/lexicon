@@ -21,6 +21,8 @@ export function redact(text) {
   if (typeof text !== 'string' || !text) return text; let s = text; for (const n of NAMES) { const v = process.env[n]; if (v?.length >= 8) s = s.replaceAll(v, MASK); }
   for (const [, re] of SURE) s = s.replace(re, MASK); return s.replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]*:[^\s/@]+@/gi, `$1${MASK}@`).replace(/([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|access_token|token|key)=)[^&\s"']+/gi, `$1${MASK}`).replace(LIKELY, `$1${MASK}`);
 }
+/** Names each kind of secret found in a text. */
+export const secretsIn = text => SURE.filter(([, re]) => { re.lastIndex = 0; const hit = re.test(text); re.lastIndex = 0; return hit; }).map(x => x[0]);
 /** Stops a file that holds a key from leaving this computer. */
 export function refuseSecrets(name, data) { const s = data.toString('latin1'); for (const [what, re] of SURE) { re.lastIndex = 0; if (re.test(s)) { re.lastIndex = 0; throw Object.assign(new Error(`${name} looks like it contains ${what}, so it was not sent or committed. Take it out of the file first.`), { status: 422 }); } } }
 

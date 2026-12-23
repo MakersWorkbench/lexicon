@@ -34,7 +34,7 @@ const un = d => Buffer.from(d.split(',')[1], 'base64');
 function keyOf(r) { if (r.kind === 'texture' && (WEB.has(r.ext) || r.ext === 'ktx2')) return sha(JSON.stringify([LOOK, r.hash])); const v = viewOf(r); if (v?.kind === 'texture') return sha(JSON.stringify([LOOK, v.file.hash])); return v && sha(JSON.stringify([LOOK, v])); }
 /** Assets whose picture is missing or out of date. */
 export function pendingPictures(pid) {
-  const have = new Map(all('SELECT asset,key FROM thumbs').map(t => [t.asset, t.key])), out = []; for (const r of rows().values()) { if (pid && r.project !== pid) continue; let k; try { k = keyOf(r); } catch { continue; } if (k && have.get(r.id) !== k) out.push([r, k]); }
+  const have = new Map(all('SELECT asset,key FROM thumbs').map(t => [t.asset, t.key])), out = []; for (const r of rows().values()) { if ((pid && r.project !== pid) || r.kind === 'playable') continue; let k; try { k = keyOf(r); } catch { continue; } if (k && have.get(r.id) !== k) out.push([r, k]); }
   const rank = { model: 0, blend: 1, material: 2, texture: 3 }; return out.sort((a, b) => rank[a[0].kind] - rank[b[0].kind]);
 }
 async function picture(r, key) {

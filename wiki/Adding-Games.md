@@ -68,6 +68,7 @@ Use `/` in paths, on Windows too. Everything except `root` is relative to the ga
 | `categories` | Your game's own words for its [categories](Search-and-Tags#categories) |
 | `skins` | Rules that say which textures a model can wear. See [Skins and Liveries](Skins-and-Liveries#a-rule-for-texture-files) |
 | `kits` | Patterns for files that hold a set of separate pieces. The viewer spreads them out |
+| `playables` | Your corrections to its [playables](Playables#make-or-correct-one). Each has an `entry` file, and may have `title`, `add`, `leave`, `picture`, `hide`, and `variant` when one file runs two |
 | `facing` | Turns models that face the wrong way, such as `{ "models/cars/**": 180 }`, in degrees |
 | `robloxIds` | A JSON file of model names and their Roblox asset ids |
 | `adapter` | A small script for games that keep looks in code. See below |

@@ -5,8 +5,9 @@ import sharp from 'sharp';
 import { CONFIG_FILE, config, glob, inside, norm, slash } from '../core/config.js';
 import { all, event, get, run, setState, tx } from '../core/db.js';
 import { imageSize, mapOf, readGlb, readTmat, readVmat, readVmdl } from './formats.js';
-import { hashFile, has, putBuffer, putFile, sha } from '../core/store.js';
+import { blobPath, hashFile, has, putBuffer, putFile, sha } from '../core/store.js';
 import { codeIndex, idRefs } from './usage.js';
+import { findPlayables, isText } from './playables.js';
 import { ALWAYS, GPU, KINDS, WEB, converted, extOf, isImage, madeByEngine, sniff } from './kinds.js';
 import { READER, fileSet, read } from './convert.js';
 import { Files } from './files.js';
@@ -189,13 +190,23 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
   const uses = (x, trail = new Set()) => { if (memo.has(x)) return memo.get(x); if (direct.has(x)) return 'used'; if (trail.has(x)) return null; trail.add(x); const v = (parents.get(x) || []).some(q => uses(q, trail)) ? 'through' : null; memo.set(x, v); return v; };
   for (const r of rows.values()) r.usage = r.kind === 'blend' ? (links.some(l => l[1] === r.id && l[2] === 'source') ? 'source' : 'unused') : uses(r.id) || (r.meta.graph !== undefined || r.ext === 'set' ? Object.values(r.meta.maps || {}).some(t => uses(t)) && 'through' : null) || 'unused';
 
+  // ---- models together with the code that runs them
+  const games = findPlayables({ p, root, find, refs, rows, manifests, links, id, kindOf: rel => rows.get(id(rel))?.kind }), playId = g => id(`~play/${g.entry}${g.variant ? `#${g.variant}` : ''}`), entries = new Set(games.map(playId));
+  await pool([...new Set(games.flatMap(g => g.files.map(f => f.path)))].filter(f => !fileOf(f)), 6, async f => { try { side.set(f, await look(path.join(root, f))); } catch { /* gone again */ } });
+  for (const g of games) {
+    const man = g.files.filter(f => fileOf(f.path)).map(f => ({ path: f.path, hash: fileOf(f.path).hash, size: fileOf(f.path).size, role: f.role, shared: f.shared, uri: f.uri })); if (man[0]?.path !== g.entry) continue; const m = g.main && rows.get(g.main), aid = playId(g), f0 = fileOf(g.entry);
+    const r = put(g.entry, { ...f0, hash: stamp(man), size: man.reduce((n, f) => n + f.size, 0), mtime: Math.max(...man.filter(f => !f.shared).map(f => fileOf(f.path).mtime)), born: born(g.entry, f0)[0] }, 'playable', { id: aid, title: g.title || (m && norm(stemOf(m.path)) === norm(stemOf(g.entry)) ? m.title : titleOf(g.entry)), category: m?.category && m.category !== 'inside a model' ? m.category : categoryOf(g.entry) || 'game', meta: { ...g.meta, about: g.about, models: g.models, called: g.called }, usage: g.called.length ? 'used' : 'unused' });
+    [r.created, r.created_src] = born(g.entry, f0); manifests.set(aid, man); for (const f of g.files) { const k = rows.get(id(f.path)); if (k && k.kind !== 'blend' && (k.kind === 'model' || !f.uri)) link(aid, k.id, 'uses', f.shared ? 'shared' : null); } for (const c of g.called) refs.push([aid, 'code', 'starts it', c.file, c.line, c.text]);
+  }
+
   // ---- old builds and git become versions
   const clean = f => f.split('/').pop().replace(/-[\w-]{8}(?=\.\w+$)/, '').toLowerCase(), keyOf = f => { const b = clean(f); return LAZY.has(b.replace(/\.\w+$/, '')) ? `${(f.split('/').at(-2) || '').toLowerCase()}/${b}` : b; };
   const groups = new Map(); for (const rel of old.keys()) { const h = history.find(x => rel.startsWith(x + '/')), rest = rel.slice(h.length + 1).split('/'), g = rest.length > 1 ? `${h}/${rest[0]}` : h, m = groups.get(g) || groups.set(g, new Map()).get(g); if (!m.has(keyOf(rel))) m.set(keyOf(rel), rel); }
-  const past = new Map();
+  // git on Windows can store other line endings than the file on disk has; that is not a change
+  const past = new Map(), bodies = new Map(), body = (h, from) => { if (!bodies.has(h)) { let t = h; try { t = sha(fs.readFileSync(from).toString('latin1').replace(/\r\n/g, '\n')); } catch { /* not stored */ } bodies.set(h, t); } return bodies.get(h); }, sameText = (h, now) => has(h) && body(h, blobPath(h)) === body(now.hash, path.join(root, now.path));
   for (const [aid, man] of manifests) {
     const r = rows.get(aid), l = []; if (man[0].path.endsWith('.material')) continue;
-    for (const [g, m] of groups) {
+    for (const [g, m] of r.kind === 'playable' ? [] : groups) {
       const hit = m.get(keyOf(man[0].path)); if (!hit || (r.kind === 'texture' && !hit.split('/').at(-2)?.toLowerCase().startsWith((man[0].path.split('/').at(-2) || '').toLowerCase()))) continue; const set = [];
       for (const f of man) { const o = m.get(keyOf(f.path)); if (!o || f.role === 'format') continue; const q = await look(path.join(root, o)); set.push({ ...f, hash: q.hash, size: q.size, abs: path.join(root, o), mtime: q.mtime }); }
       const own = extOf(hit) === 'glb' ? (await look(path.join(root, hit), DETAIL.model)).meta : null;
@@ -203,9 +214,10 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
       if (set.length && set[0].path === man[0].path) l.push({ hash: '', files: set, date: Math.max(...set.map(f => f.mtime || 0)), source: 'build', label: g.split('/').at(-1), note: `Found in ${g}` });
     }
     for (const v of l) { for (const f of v.files) { if (f.abs) { try { await putFile(f.abs, f.hash); } catch { f.bad = true; } } delete f.abs; delete f.mtime; } v.hash = stamp(v.files); }
-    l.push(...await fromGit(git, man)); past.set(aid, l.filter(v => !v.files.some(f => f.bad)));
+    const older = await fromGit(git, man); if (r.kind === 'playable') for (const v of older) { for (const f of v.files) { const now = man.find(x => x.path === f.path); if (now && now.hash !== f.hash && isText(f.path) && sameText(f.hash, now)) Object.assign(f, { hash: now.hash, size: now.size }); } v.hash = stamp(v.files); }
+    l.push(...older); past.set(aid, l.filter(v => !v.files.some(f => f.bad)));
   }
-  for (const [rel] of shipped) { const k = keyOf(rel); for (const aid of manifests.keys()) { const q = rows.get(aid).path; if (rows.get(aid).kind !== 'blend' && keyOf(q) === k) copies.push([aid, rel, 'shipped build', null]); } }
+  for (const [rel] of shipped) { const k = keyOf(rel); for (const aid of manifests.keys()) { const q = rows.get(aid).path; if (!['blend', 'playable'].includes(rows.get(aid).kind) && keyOf(q) === k) copies.push([aid, rel, 'shipped build', null]); } }
 
   // ---- store what is there now
   let kept = 0; const bad = new Set();
@@ -217,12 +229,12 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
     for (const r of rows.values()) run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', r.id, p.id, r.kind, r.name, r.title, r.path, r.ext, r.size, r.hash, Math.round(r.created), r.created_src, Math.round(r.modified), r.category, r.usage, JSON.stringify(r.meta));
     for (const l of links) run('INSERT OR IGNORE INTO links VALUES(?,?,?,?,?)', p.id, ...l);
     // what was made from each file, so that this version can be shown
-    for (const [aid, man] of manifests) { const g = files.get(man[0].path)?.meta; if (g?.cv === READER && converted(man[0].path)) keepMade(stamp(man), g.preview || null, g.error); }
+    for (const [aid, man] of manifests) { const g = files.get(man[0].path)?.meta; if (!entries.has(aid) && g?.cv === READER && converted(man[0].path)) keepMade(stamp(man), g.preview || null, g.error); }
     for (const r of refs) run('INSERT INTO refs VALUES(?,?,?,?,?,?,?)', p.id, ...r); for (const c of copies) run('INSERT INTO copies VALUES(?,?,?,?,?)', p.id, ...c);
     for (const [a, n, i, s, spec] of skins) run('INSERT INTO skins VALUES(?,?,?,?,?,?)', p.id, a, n, i, s, JSON.stringify(spec));
     for (const [aid, man] of manifests) {
       if (man.some(f => bad.has(f.path))) continue; const r = rows.get(aid), h = stamp(man), isNew = !get('SELECT 1 x FROM versions WHERE asset=? AND hash=?', aid, h), had = get('SELECT 1 x FROM versions WHERE asset=?', aid);
-      const m = r.meta, stats = { tris: m.tris, verts: m.verts, draws: m.draws, materials: m.materials?.length, textures: m.textures, width: m.width, height: m.height };
+      const m = r.meta, stats = r.kind === 'playable' ? { files: man.length, lines: m.ownLines, models: m.models.length } : { tris: m.tris, verts: m.verts, draws: m.draws, materials: m.materials?.length, textures: m.textures, width: m.width, height: m.height };
       fresh += record(aid, [...(past.get(aid) || []), { hash: h, files: man, date: Math.max(...man.map(f => fileOf(f.path)?.mtime || 0)), source: 'saved', stats }]); if (isNew && had) changed.push(aid); run('UPDATE versions SET stats=? WHERE asset=? AND hash=?', JSON.stringify(stats), aid, h);
     }
   });

@@ -1,6 +1,6 @@
 ---
 name: lexicon
-description: Find, inspect and reuse game assets from Lexicon, the asset library for all of this person's games. Use before making or downloading any 3D model, material, texture, livery or Blender file, when asked what assets exist, what something looks like, where an asset is used, which skins it has, or to reuse something from another game.
+description: Find, inspect and reuse game assets from Lexicon, the asset library for all of this person's games. Use before making or downloading any 3D model, material, texture, livery or Blender file, when asked what assets exist, what something looks like, where an asset is used, which skins it has, when building a game mechanic that may already exist, or to reuse something from another game.
 ---
 
 # Finding and using assets with Lexicon
@@ -15,6 +15,17 @@ Lexicon knows every model, Blender file, material, texture and livery sheet in e
 4. `get` for triangles, size, materials, textures, skins, Blender source and versions.
 
 Ids look like `my-game:models/crate.glb`. Use the id from a result; titles work only when one asset has that title.
+
+## Things that already work
+
+A **playable** is a booth, machine, character or vehicle kept together with the code that runs it: models, textures, sounds, rules, layout and tests.
+
+1. `search` with `kind: ["playable"]` before building a mechanic that another game may already have.
+2. `get` lists its files, and `connect` says what it needs: how it is started, packages, what it expects around it, and files it shares with the rest of its game. `code` reads any of them, at any version.
+3. `copy_to_project` brings everything, in the same places beside each other. It stops if a different file is already there.
+4. Do the work in `connect`. Replace shared parts, such as a wallet or score list, with the new game's own. Nothing is converted between engines. Then run the game and try it before saying it works.
+
+If Lexicon missed one or its file list is wrong, `playable_save` makes or corrects it.
 
 ## Before changing an asset
 

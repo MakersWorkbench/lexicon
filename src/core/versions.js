@@ -56,13 +56,13 @@ export async function fromGit(git, files) {
 export const list = asset => all('SELECT * FROM versions WHERE asset=? ORDER BY n DESC', asset).map(v => ({ ...v, files: JSON.parse(v.files), stats: v.stats ? JSON.parse(v.stats) : null }));
 export const pick = (asset, n) => { const l = list(asset), v = l.find(x => x.n === +n); if (!v) throw new Error(`${asset} has no version ${n}. It has ${l.length ? l.map(x => x.n).reverse().join(', ') : 'none'}.`); return v; };
 
-/** Puts an old version's files back in the game folder. What is there now is stored first, so this can always be undone. */
-export async function restore(asset, n, who) {
+/** Puts an old version's files back in the game folder. What is there now is stored first, so this can always be undone. `keep` names files to leave as they are, and `also` files to store first that the old version may not have. */
+export async function restore(asset, n, who, { keep = new Set(), also = [] } = {}) {
   const v = pick(asset, n), pid = asset.split(':')[0], p = project(pid); if (!p?.root || !fs.existsSync(p.root)) throw new Error('The game folder is not on this computer');
-  const now = [];
-  for (const f of v.files) { const to = inside(p.root, f.path); if (!to) throw new Error('That path is outside the project'); if (!await ensure(f.hash)) throw new Error(`The stored copy of ${f.path} is missing`); if (fs.existsSync(to)) { const h = await hashFile(to); await putFile(to, h); now.push({ ...f, hash: h, size: fs.statSync(to).size }); } }
+  const now = [], back = v.files.filter(f => !keep.has(f.path) || !fs.existsSync(inside(p.root, f.path) || '')), all = [...also, ...back.filter(f => !also.some(a => a.path === f.path))];
+  for (const f of all) { const to = inside(p.root, f.path); if (!to) throw new Error('That path is outside the project'); if (back.includes(f) || back.some(b => b.path === f.path) ? !await ensure(back.find(b => b.path === f.path).hash) : false) throw new Error(`The stored copy of ${f.path} is missing`); if (fs.existsSync(to)) { const h = await hashFile(to); await putFile(to, h); now.push({ ...f, hash: h, size: fs.statSync(to).size }); } }
   if (now.length) tx(() => record(asset, [{ hash: stamp(now), files: now, date: Date.now(), source: 'saved', label: 'Before restoring', note: `Saved automatically before going back to version ${n}` }]));
-  for (const f of v.files) { const to = inside(p.root, f.path), tmp = `${to}.lexicon.tmp`; fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(blobPath(f.hash), tmp); fs.renameSync(tmp, to); }
+  for (const f of back) { const to = inside(p.root, f.path), tmp = `${to}.lexicon.tmp`; fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(blobPath(f.hash), tmp); fs.renameSync(tmp, to); }
   event(who, 'restore', `Restored ${asset} to version ${n}`, [asset]);
-  return { asset, restored: n, files: v.files.map(f => f.path), undo: now.length ? get('SELECT n FROM versions WHERE asset=? AND hash=?', asset, stamp(now))?.n : null };
+  return { asset, restored: n, files: back.map(f => f.path), ...(back.length < v.files.length ? { left: v.files.filter(f => !back.includes(f)).map(f => f.path) } : {}), undo: now.length ? get('SELECT n FROM versions WHERE asset=? AND hash=?', asset, stamp(now))?.n : null };
 }

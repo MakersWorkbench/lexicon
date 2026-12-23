@@ -13,13 +13,14 @@ You do not need any of this to use Lexicon. It is for the curious, and for peopl
 2. Reads inside each model: parts, materials, textures, sizes.
 3. Reads the code in `code`, and finds each place that names an asset.
 4. Pairs models with their Blender files.
-5. Finds older versions in `history` folders and git.
-6. Stores any version it has not seen.
-7. Draws the pictures that are missing.
+5. Follows the code to find [playables](Playables).
+6. Finds older versions in `history` folders and git.
+7. Stores any version it has not seen.
+8. Draws the pictures that are missing.
 
 ## Asset ids
 
-An id is the game and the path: `my-game:models/crate.glb`. Things inside a model have ids with `~`, such as `my-game:~material/wood-1a2b3c`. Moving or renaming a file makes a new asset. The old one goes to **Deleted assets**.
+An id is the game and the path: `my-game:models/crate.glb`. Things inside a model have ids with `~`, such as `my-game:~material/wood-1a2b3c`. A [playable](Playables) is `my-game:~play/` and the file that starts it. Moving or renaming a file makes a new asset. The old one goes to **Deleted assets**.
 
 ## Versions
 

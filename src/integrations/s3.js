@@ -4,6 +4,7 @@ import { all } from '../core/db.js';
 import { blobPath, blobs, has, isHash, putBuffer, sha, useRemote } from '../core/store.js';
 import { bundle } from '../core/library.js';
 import { redact, refuseSecrets } from '../core/secrets.js';
+import { withKeys } from '../core/playable.js';
 
 /** Any S3-compatible bucket: AWS, Cloudflare R2, Backblaze, MinIO, Railway buckets. Keys come from the usual AWS environment variables or profile and are never written down by Lexicon. */
 export function settings() { const e = process.env, c = (!HOSTED && config().s3) || {}; return { bucket: e.LEXICON_S3_BUCKET || c.bucket, endpoint: e.LEXICON_S3_ENDPOINT || c.endpoint, region: e.LEXICON_S3_REGION || e.AWS_REGION || c.region || 'auto', prefix: (e.LEXICON_S3_PREFIX ?? c.prefix ?? 'lexicon').replace(/^\/|\/$/g, ''), pathStyle: e.LEXICON_S3_PATH_STYLE ? e.LEXICON_S3_PATH_STYLE === 'true' : !!c.pathStyle, profile: c.profile }; }
@@ -19,9 +20,9 @@ async function remoteHashes(x) { const out = new Set(); let t; do { const r = aw
 async function lanes(l, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < l.length) await fn(l[i++]); })); }
 /** Copies the version store and the library's records to the bucket. Files already there are skipped. */
 export async function backup({ say = () => {}, dry = false } = {}) {
-  const x = await s3(), there = await remoteHashes(x), todo = [...blobs()].filter(h => !there.has(h)), bytes = todo.reduce((n, h) => n + fs.statSync(blobPath(h)).size, 0); if (dry) return { wouldUpload: todo.length, bytes, alreadyThere: there.size };
+  const x = await s3(), there = await remoteHashes(x), held = withKeys(), todo = [...blobs()].filter(h => !there.has(h) && !held.has(h)), bytes = todo.reduce((n, h) => n + fs.statSync(blobPath(h)).size, 0), kept = held.size ? { heldBack: [...new Set(held.values())], why: 'These code files hold a key, so they were not sent' } : {}; if (dry) return { wouldUpload: todo.length, bytes, alreadyThere: there.size, ...kept };
   let done = 0; await lanes(todo, 6, async h => { const f = blobPath(h); await x.c.send(new x.lib.PutObjectCommand({ Bucket: x.s.bucket, Key: blobKey(x.s, h), Body: fs.createReadStream(f), ContentLength: fs.statSync(f).size })); if (++done % 100 === 0) say(`${done} of ${todo.length}`); });
-  const cat = JSON.stringify(Object.fromEntries(['versions', 'curation', 'collections', 'own_skins'].map(t => [t, all(`SELECT * FROM ${t}`)]))); await x.c.send(new x.lib.PutObjectCommand({ Bucket: x.s.bucket, Key: key(x.s, 'library.json'), Body: cat, ContentType: 'application/json' })); return { uploaded: todo.length, bytes, alreadyThere: there.size };
+  const cat = JSON.stringify(Object.fromEntries(['versions', 'curation', 'collections', 'own_skins'].map(t => [t, all(`SELECT * FROM ${t}`)]))); await x.c.send(new x.lib.PutObjectCommand({ Bucket: x.s.bucket, Key: key(x.s, 'library.json'), Body: cat, ContentType: 'application/json' })); return { uploaded: todo.length, bytes, alreadyThere: there.size, ...kept };
 }
 export async function fetchBlob(h) { const x = await s3(); try { const r = await x.c.send(new x.lib.GetObjectCommand({ Bucket: x.s.bucket, Key: blobKey(x.s, h) })); return Buffer.from(await r.Body.transformToByteArray()); } catch (e) { if (e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404) return null; throw e; } }
 export async function fetchBackup() { const x = await s3(), r = await x.c.send(new x.lib.GetObjectCommand({ Bucket: x.s.bucket, Key: key(x.s, 'library.json') })), cat = JSON.parse(await r.Body.transformToString()), want = new Set(cat.versions.flatMap(v => JSON.parse(v.files).map(f => f.hash)).filter(h => isHash(h) && !has(h))); let n = 0; await lanes([...want], 6, async h => { const b = await fetchBlob(h); if (b && sha(b) === h) { putBuffer(b, h); n++; } }); return { cat, fetched: n, missing: want.size - n }; }

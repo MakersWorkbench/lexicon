@@ -1,6 +1,6 @@
 ![Lexicon, the game development asset manager by TheMakersWorkbench](images/header.webp)
 
-Lexicon is an asset library for your games. It finds every 3D model, Blender file, material and texture in your game folders, shows each one in 3D, tells you where it is used, and keeps a copy of every version.
+Lexicon is an asset library for your games. It finds every 3D model, Blender file, material and texture in your game folders, shows each one in 3D, tells you where it is used, and keeps a copy of every version. It also keeps [whole working parts of a game](Playables), such as a booth or an arcade machine, together with their code.
 
 It reads the files of Unity, Unreal, Godot, Roblox, Source, s&box, Three.js, PlayCanvas and [many other engines](File-Formats).
 
@@ -23,6 +23,7 @@ It runs on your own computer. You can also host a copy so a team, or an agent on
 | Find an asset | [Search and Tags](Search-and-Tags) |
 | Turn a model around, see its wireframe or parts | [Viewing Assets](Viewing-Assets) |
 | See the skins, liveries and variants of a model | [Skins and Liveries](Skins-and-Liveries) |
+| Keep a booth, machine or character with its working code | [Playables](Playables) |
 | Know what would break if I change something | [Where an Asset Is Used](Where-an-Asset-Is-Used) |
 | Go back to how an asset was last week | [Versions](Versions) |
 | Sort thousands of files into something sensible | [Organizing](Organizing) |

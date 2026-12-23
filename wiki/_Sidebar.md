@@ -9,6 +9,7 @@
 - [Search and Tags](Search-and-Tags)
 - [Viewing Assets](Viewing-Assets)
 - [Skins and Liveries](Skins-and-Liveries)
+- [Playables](Playables)
 - [Where an Asset Is Used](Where-an-Asset-Is-Used)
 - [Organizing](Organizing)
 - [Versions](Versions)

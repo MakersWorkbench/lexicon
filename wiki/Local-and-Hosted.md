@@ -87,6 +87,7 @@ A push sends the catalog, the pictures and the current files. Add what else you 
 | --- | --- |
 | `--history` | Every old version |
 | `--sources` | Blender files |
+| `--code` | The code of your [playables](Playables). Without it, the hosted Lexicon shows them and their models, but not their code |
 | `--notes` | The text of your Obsidian notes |
 
 Later pushes send only what is new. The paths of your folders are not sent.

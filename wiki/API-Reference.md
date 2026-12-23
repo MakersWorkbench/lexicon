@@ -64,7 +64,7 @@ No options.
 
 ### search
 
-Find models, Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing.
+Find models, playables (a booth, machine or character together with its working game code), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing.
 
 ```
 GET /api/v1/assets
@@ -74,7 +74,7 @@ POST /api/v1/ops/search
 | Option | Takes | About |
 | --- | --- | --- |
 | `query` | text | Words, a "quoted phrase", -word to leave out, or a field: tag: kind: game: category: status: format: part: material: is:used\|unused\|favorite\|animated |
-| `kind` | any of `model`, `blend`, `material`, `texture` |  |
+| `kind` | any of `playable`, `model`, `blend`, `material`, `texture` |  |
 | `project` | list | Project ids |
 | `category` | list | Such as vehicle, character, nature, building, livery, blank livery, texture set |
 | `usage` | `used`, `unused` |  |
@@ -90,7 +90,7 @@ POST /api/v1/ops/search
 
 ### get
 
-Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. Changes nothing.
+Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a playable: every file it is made of, and what it needs from the game around it. Changes nothing.
 
 ```
 GET /api/v1/assets/{id}
@@ -159,6 +159,22 @@ POST /api/v1/ops/guide
 | `page` | text | Read a whole page |
 
 ## Look
+
+### code
+
+The game code, rules and data of a playable, now or at an earlier version. Leave out the file for a list. Anything that looks like a key is hidden. Changes nothing.
+
+```
+POST /api/v1/ops/code
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `file` | text | One of its files; the last part of the path is enough |
+| `version` | whole number |  |
+| `from` | whole number, from 1 | First line |
+| `to` | whole number, from 1 | Last line |
 
 ### view
 
@@ -300,6 +316,36 @@ POST /api/v1/ops/link_source
 | `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
 | `blend` (required) | text | Blender asset id, or "none" to go back to the automatic match |
 
+### playable_save
+
+Lexicon finds playables by following the code that uses a model. Use this to make one it missed, or to put right its name, its files or the model it is shown by. Files are paths inside the game. What you leave out of the call stays as it was. Local Lexicon only.
+
+```
+POST /api/v1/ops/playable_save
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` | text | A playable to correct |
+| `project` | text | To make a new one: the game |
+| `entry` | text | To make a new one: the code file or prefab that starts it, such as src/booths/ring-toss.js |
+| `title` | text, at most 120 characters | Its name. Empty text goes back to the found name |
+| `add` | list | Files to count as part of it |
+| `leave` | list | Files to leave out of it |
+| `picture` | text | Path of the model to show it by, or "auto" |
+
+### playable_hide
+
+Takes a playable out of the library when Lexicon was wrong to make one. The game files, the models and its stored versions stay. playable_save with the same entry brings it back. Local Lexicon only.
+
+```
+POST /api/v1/ops/playable_hide
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
 ## Versions
 
 ### versions
@@ -317,7 +363,7 @@ POST /api/v1/ops/versions
 
 ### compare_versions
 
-What changed between two versions: figures, materials, parts and files. Changes nothing.
+What changed between two versions: figures, materials, parts and files. For a playable: every line of code that changed. Changes nothing.
 
 ```
 GET /api/v1/assets/{id}/versions/compare
@@ -363,7 +409,7 @@ POST /api/v1/ops/label_version
 
 ### restore
 
-Puts an earlier version back in the game folder, replacing the files there now. What is there now is stored first, and the reply says which version undoes it. **Replaces or removes something.** Local Lexicon only.
+Puts an earlier version back in the game folder, replacing the files there now. What is there now is stored first, and the reply says which version undoes it. A playable gets its own model, code and sounds back; files that other games use too stay as they are unless shared is set. **Replaces or removes something.** Local Lexicon only.
 
 ```
 POST /api/v1/assets/{id}/versions/{version}/restore
@@ -374,6 +420,7 @@ POST /api/v1/ops/restore
 | --- | --- | --- |
 | `id` (required) | text | Asset id |
 | `version` (required) | whole number |  |
+| `shared` | yes or no | For a playable: also put back files that other games use. Default: `false`. |
 
 ### deleted
 
@@ -404,7 +451,7 @@ POST /api/v1/ops/download
 
 ### copy_to_project
 
-Copies an asset and the textures it needs into a folder of another project. Never overwrites: if a file is already there, nothing is copied. Local Lexicon only.
+Copies an asset and the textures it needs into a folder of another project. A playable brings all its code, models and sounds, and the reply lists what still has to be connected there. Never overwrites: if a different file is already there, nothing is copied. Local Lexicon only.
 
 ```
 POST /api/v1/ops/copy_to_project
@@ -498,7 +545,7 @@ POST /api/v1/ops/s3_unshare
 
 ### s3_backup
 
-Copies the whole version store to the bucket. Only new files are sent. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
+Copies the whole version store to the bucket. Only new files are sent, and code that holds a key is held back. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
 
 ```
 POST /api/v1/ops/s3_backup
@@ -618,7 +665,7 @@ POST /api/v1/ops/remote_add
 
 ### remote_push
 
-Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
+Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files, the code of playables and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
 
 ```
 POST /api/v1/ops/remote_push
@@ -629,6 +676,7 @@ POST /api/v1/ops/remote_push
 | `name` | text |  |
 | `history` | yes or no | Also send old versions. Default: `false`. |
 | `sources` | yes or no | Also send Blender files. Default: `false`. |
+| `code` | yes or no | Also send the code and data of playables. Files that hold a key are held back. Default: `false`. |
 | `notes` | yes or no | Also send the text of your Obsidian notes. Default: `false`. |
 | `dry` | yes or no | Default: `false`. |
 

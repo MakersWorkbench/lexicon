@@ -54,7 +54,7 @@ No options.
 
 ### search
 
-Find models, Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing. Short: `ls`, `find`.
+Find models, playables (a booth, machine or character together with its working game code), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing. Short: `ls`, `find`.
 
 ```
 lexicon search [query] [options]
@@ -63,7 +63,7 @@ lexicon search [query] [options]
 | Option | Takes | About |
 | --- | --- | --- |
 | `--query` | text | Words, a "quoted phrase", -word to leave out, or a field: tag: kind: game: category: status: format: part: material: is:used\|unused\|favorite\|animated |
-| `--kind` | any of `model`, `blend`, `material`, `texture` |  |
+| `--kind` | any of `playable`, `model`, `blend`, `material`, `texture` |  |
 | `--project` | list | Project ids |
 | `--category` | list | Such as vehicle, character, nature, building, livery, blank livery, texture set |
 | `--usage` | `used`, `unused` |  |
@@ -79,7 +79,7 @@ lexicon search [query] [options]
 
 ### get
 
-Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. Changes nothing. Short: `show`, `info`.
+Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a playable: every file it is made of, and what it needs from the game around it. Changes nothing. Short: `show`, `info`.
 
 ```
 lexicon get <id> [options]
@@ -143,6 +143,22 @@ lexicon guide [question] [options]
 | `--page` | text | Read a whole page |
 
 ## Look
+
+### code
+
+The game code, rules and data of a playable, now or at an earlier version. Leave out the file for a list. Anything that looks like a key is hidden. Changes nothing.
+
+```
+lexicon code <id> [file] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--file` | text | One of its files; the last part of the path is enough |
+| `--version` | whole number |  |
+| `--from` | whole number, from 1 | First line |
+| `--to` | whole number, from 1 | Last line |
 
 ### view
 
@@ -276,6 +292,36 @@ lexicon link-source <id> <blend>
 | `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
 | `--blend` (required) | text | Blender asset id, or "none" to go back to the automatic match |
 
+### playable-save
+
+Lexicon finds playables by following the code that uses a model. Use this to make one it missed, or to put right its name, its files or the model it is shown by. Files are paths inside the game. What you leave out of the call stays as it was. Local Lexicon only.
+
+```
+lexicon playable-save [id] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` | text | A playable to correct |
+| `--project` | text | To make a new one: the game |
+| `--entry` | text | To make a new one: the code file or prefab that starts it, such as src/booths/ring-toss.js |
+| `--title` | text, at most 120 characters | Its name. Empty text goes back to the found name |
+| `--add` | list | Files to count as part of it |
+| `--leave` | list | Files to leave out of it |
+| `--picture` | text | Path of the model to show it by, or "auto" |
+
+### playable-hide
+
+Takes a playable out of the library when Lexicon was wrong to make one. The game files, the models and its stored versions stay. playable_save with the same entry brings it back. Local Lexicon only.
+
+```
+lexicon playable-hide <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
 ## Versions
 
 ### versions
@@ -292,7 +338,7 @@ lexicon versions <id>
 
 ### compare-versions
 
-What changed between two versions: figures, materials, parts and files. Changes nothing. Short: `diff`.
+What changed between two versions: figures, materials, parts and files. For a playable: every line of code that changed. Changes nothing. Short: `diff`.
 
 ```
 lexicon compare-versions <id> <from> <to>
@@ -335,16 +381,17 @@ lexicon label-version <id> <version> [label] [options]
 
 ### restore
 
-Puts an earlier version back in the game folder, replacing the files there now. What is there now is stored first, and the reply says which version undoes it. **Replaces or removes something.** Local Lexicon only.
+Puts an earlier version back in the game folder, replacing the files there now. What is there now is stored first, and the reply says which version undoes it. A playable gets its own model, code and sounds back; files that other games use too stay as they are unless shared is set. **Replaces or removes something.** Local Lexicon only.
 
 ```
-lexicon restore <id> <version>
+lexicon restore <id> <version> [options]
 ```
 
 | Option | Takes | About |
 | --- | --- | --- |
 | `--id` (required) | text | Asset id |
 | `--version` (required) | whole number |  |
+| `--shared` | yes or no | For a playable: also put back files that other games use. Default: `false`. |
 
 ### deleted
 
@@ -374,7 +421,7 @@ lexicon download <id> <folder> [options]
 
 ### copy-to-project
 
-Copies an asset and the textures it needs into a folder of another project. Never overwrites: if a file is already there, nothing is copied. Local Lexicon only. Short: `copy`.
+Copies an asset and the textures it needs into a folder of another project. A playable brings all its code, models and sounds, and the reply lists what still has to be connected there. Never overwrites: if a different file is already there, nothing is copied. Local Lexicon only. Short: `copy`.
 
 ```
 lexicon copy-to-project <id> <project> <folder> [options]
@@ -467,7 +514,7 @@ lexicon s3-unshare <key>
 
 ### s3-backup
 
-Copies the whole version store to the bucket. Only new files are sent. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `backup`.
+Copies the whole version store to the bucket. Only new files are sent, and code that holds a key is held back. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `backup`.
 
 ```
 lexicon s3-backup [options]
@@ -585,7 +632,7 @@ lexicon remote-add <name> <url> [options]
 
 ### remote-push
 
-Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `push`.
+Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files, the code of playables and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `push`.
 
 ```
 lexicon remote-push [name] [options]
@@ -596,6 +643,7 @@ lexicon remote-push [name] [options]
 | `--name` | text |  |
 | `--history` | yes or no | Also send old versions. Default: `false`. |
 | `--sources` | yes or no | Also send Blender files. Default: `false`. |
+| `--code` | yes or no | Also send the code and data of playables. Files that hold a key are held back. Default: `false`. |
 | `--notes` | yes or no | Also send the text of your Obsidian notes. Default: `false`. |
 | `--dry` | yes or no | Default: `false`. |
 

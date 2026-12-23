@@ -1,5 +1,20 @@
 # Changes
 
+## 1.2.0
+
+**Playables: models together with their working code.** Lexicon now finds the booths, machines, characters and vehicles in your games, and keeps each one's models, textures, sounds, code, rules and tests together.
+
+- A changed rule is a new version. See the lines that changed, and restore the model and code together
+- Search for `claw machine with working code`
+- Read the code in the window, on the command line or through an agent
+- Copy one to another game with everything it needs, and a list of what to connect
+- Make or correct one yourself
+
+**Also new:**
+
+- Small words such as `a` and `with` no longer get in the way of a search
+- S3 backups leave out code files that hold a key, and hosted Lexicons get code only when you ask for it
+
 ## 1.1.0
 
 **An app for Windows, macOS and Linux.** One command installs it, without administrator rights. It opens in a window of its own and needs no Node.js.

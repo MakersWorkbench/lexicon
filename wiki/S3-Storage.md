@@ -61,7 +61,7 @@ lexicon backup --dry
 lexicon backup
 ```
 
-`--dry` says how much would be sent. A backup skips what is already there, so later ones are quick. It includes versions, tags, collections and notes on assets. It does not include Obsidian notes.
+`--dry` says how much would be sent. A backup skips what is already there, so later ones are quick. It includes versions, tags, collections and notes on assets. It includes the code of [playables](Playables), but leaves out code files that hold a key and names them. It does not include Obsidian notes.
 
 ## Bring a backup back
 

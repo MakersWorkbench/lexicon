@@ -19,6 +19,7 @@ If your computer has no secure storage, Lexicon refuses to save the token and as
 - **Not in messages.** Error messages, logs and answers to agents have keys replaced with `[hidden]`.
 - **Not in the library.** Lines of code and notes are checked for keys before they are stored.
 - **Not in what you send.** An asset file that contains a private key, an AWS key, a GitHub token or a common API key cannot be committed, shared or attached to a release.
+- **Not in the code of playables.** Keys are hidden when you read [code](Playables#your-code-stays-yours) in Lexicon. A backup or push leaves out code files that hold one, and names them.
 
 These checks know the common kinds of key. They cannot catch every secret, so treat them as a safety net.
 

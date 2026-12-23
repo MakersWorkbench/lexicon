@@ -4,7 +4,7 @@ The window has a list on the left, a search bar at the top, and your assets as p
 
 ## The list on the left
 
-- **Library:** models, Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
+- **Library:** models, [playables](Playables), Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
 - **Games:** one entry for each game. **Add** beside the heading adds another.
 - **Collections:** sets you make yourself. See [Organizing](Organizing).
 - **Tags:** the tags people and agents have added.
@@ -35,9 +35,10 @@ With assets selected, a bar offers **Tag**, **Add to collection**, **Status**, *
 
 ![A model open in the viewer](images/model.webp)
 
-The viewer is on the left. See [Viewing Assets](Viewing-Assets). On the right are five tabs:
+The viewer is on the left. See [Viewing Assets](Viewing-Assets). On the right are the tabs:
 
 - **Details:** triangles, vertices, draw calls, dimensions, file, dates, tags, collections, notes, Blender source, materials and textures.
+- **Code** and **Connect:** for [playables](Playables), its files and what it needs.
 - **Used in:** code lines, scenes and other assets that use it. See [Where an Asset Is Used](Where-an-Asset-Is-Used).
 - **Parts:** each part of the model. Choose one to see it alone.
 - **Versions:** every stored version. See [Versions](Versions).
