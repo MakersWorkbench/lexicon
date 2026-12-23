@@ -1,0 +1,22 @@
+node_modules/
+
+# Your library, settings and private add-ons
+data/
+config.json
+adapters/
+assets/*.zip
+
+# Keys and tokens
+.env*
+!.env.example
+secrets.json
+*.pem
+*.key
+
+# Leftovers
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.claude/*
+!.claude/skills/

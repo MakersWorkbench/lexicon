@@ -1,0 +1,50 @@
+{
+  "name": "lexicon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lexicon: a game asset library with a 3D viewer, version store, command line, API and MCP server",
+  "keywords": [
+    "game-development",
+    "asset-manager",
+    "3d",
+    "gltf",
+    "blender",
+    "mcp",
+    "obsidian",
+    "s3"
+  ],
+  "author": "TheMakersWorkbench",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/MakersWorkbench/lexicon#readme",
+  "bugs": {
+    "url": "https://github.com/MakersWorkbench/lexicon/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MakersWorkbench/lexicon.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "lexicon": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js --open",
+    "server": "node --disable-warning=ExperimentalWarning src/server.js",
+    "lexicon": "node --disable-warning=ExperimentalWarning src/cli.js",
+    "mcp": "node --disable-warning=ExperimentalWarning src/mcp.js",
+    "docs": "node --disable-warning=ExperimentalWarning scripts/docs.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1196.0",
+    "@aws-sdk/s3-request-presigner": "^3.1196.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  }
+}

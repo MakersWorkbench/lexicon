@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.env*
+node_modules
+adapters
+assets
+data
+scripts
+test
+config.json
+wiki/images
+*.md
+*.cmd
+*.log

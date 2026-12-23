@@ -1,0 +1,2 @@
+/** Short names for the commands people type most. */
+export const SHORT = { ls: 'search', find: 'search', show: 'get', info: 'get', tag: 'organize', history: 'versions', diff: 'compare-versions', share: 's3-share', backup: 's3-backup', commit: 'git-commit', status: 'git-status', push: 'remote-push', pull: 'remote-pull', copy: 'copy-to-project', render: 'make-pictures', sync: 'scan', updates: 'update-check', notes: 'notes-search', note: 'note-get' };

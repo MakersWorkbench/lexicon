@@ -1,0 +1,18 @@
+# On any server with Docker: put LEXICON_TOKEN in a .env file beside this (chmod 600), then run: docker compose up -d
+# Each secret can come from a file instead, such as LEXICON_TOKEN_FILE: /run/secrets/lexicon_token
+# Put it behind a proxy that adds https, such as Caddy, before using it over the internet.
+services:
+  lexicon:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["lexicon:/data"]
+    environment:
+      LEXICON_TOKEN: ${LEXICON_TOKEN:?Set LEXICON_TOKEN to a secret of 20 or more characters}
+      LEXICON_READ_TOKEN: ${LEXICON_READ_TOKEN:-}
+      LEXICON_S3_BUCKET: ${LEXICON_S3_BUCKET:-}
+      LEXICON_S3_ENDPOINT: ${LEXICON_S3_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+volumes:
+  lexicon:

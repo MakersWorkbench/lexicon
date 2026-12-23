@@ -1,0 +1,15 @@
+{
+  "port": 4747,
+  "projects": [
+    {
+      "id": "my-game",
+      "name": "My Game",
+      "root": "C:/Games/My Game",
+      "sources": ["public", "art"],
+      "code": ["src"],
+      "history": [],
+      "shipped": ["dist"],
+      "ignore": []
+    }
+  ]
+}

@@ -1,0 +1,806 @@
+Every command, with every option. For how the command line works, see [Command Line](Command-Line).
+
+<!-- Written by scripts/docs.js from src/ops.js. Change those, then run: npm run docs -->
+
+These work on every command: `--json` prints JSON, `--yes` skips the question before a change, and `--help` shows the options. Commands that return pictures also take `--out FOLDER`.
+
+## Commands that run Lexicon
+
+| Command | Does |
+| --- | --- |
+| `lexicon open` | Opens the window |
+| `lexicon serve [--port N]` | Runs the server without opening a window |
+| `lexicon mcp` | Runs the MCP server for an agent |
+| `lexicon connect [folder]` | Gives another project's agents Lexicon's tools and skills. With no folder, prints the setup |
+| `lexicon api <operation> [json]` | Runs any operation with JSON in and out. Use `-` to read the JSON from standard input |
+| `lexicon help [command]` | Lists commands, or the options of one |
+| `lexicon version` | Prints the version |
+
+## Short names
+
+| Type | Means |
+| --- | --- |
+| `ls` | `search` |
+| `find` | `search` |
+| `show` | `get` |
+| `info` | `get` |
+| `tag` | `organize` |
+| `history` | `versions` |
+| `diff` | `compare-versions` |
+| `share` | `s3-share` |
+| `backup` | `s3-backup` |
+| `commit` | `git-commit` |
+| `status` | `git-status` |
+| `push` | `remote-push` |
+| `pull` | `remote-pull` |
+| `copy` | `copy-to-project` |
+| `render` | `make-pictures` |
+| `sync` | `scan` |
+| `updates` | `update-check` |
+| `notes` | `notes-search` |
+| `note` | `note-get` |
+
+## Find
+
+### overview
+
+What the library holds: projects with counts, collections, tags, version store size and how many problems there are. A good first call. Changes nothing.
+
+```
+lexicon overview
+```
+
+No options.
+
+### search
+
+Find models, Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing. Short: `ls`, `find`.
+
+```
+lexicon search [query] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--query` | text | Words, a "quoted phrase", -word to leave out, or a field: tag: kind: game: category: status: format: part: material: is:used\|unused\|favorite\|animated |
+| `--kind` | any of `model`, `blend`, `material`, `texture` |  |
+| `--project` | list | Project ids |
+| `--category` | list | Such as vehicle, character, nature, building, livery, blank livery, texture set |
+| `--usage` | `used`, `unused` |  |
+| `--status` | `idea`, `in progress`, `ready`, `approved`, `archived` |  |
+| `--tag` | text | A tag someone added or an automatic one |
+| `--collection` | text |  |
+| `--favorite` | yes or no |  |
+| `--slot` | text | Texture type: color, normal, rough, metal, ao, height |
+| `--has` | `skins`, `versions`, `animation` |  |
+| `--sort` | `name`, `newest`, `changed`, `largest`, `triangles` |  |
+| `--limit` | whole number, from 1, up to 1000 | Default: `40`. |
+| `--offset` | whole number, from 0 | Default: `0`. |
+
+### get
+
+Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. Changes nothing. Short: `show`, `info`.
+
+```
+lexicon get <id> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--version` | whole number | Show the asset as it was at this version |
+
+### usage
+
+Every place an asset is used: code and scene lines, models and materials that depend on it, build scripts that make it, and builds it shipped in. Changes nothing.
+
+```
+lexicon usage <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### problems
+
+Things worth fixing: missing textures, files that will not open, unused models, heavy models, oversized textures, duplicates, models with no Blender source. Changes nothing.
+
+```
+lexicon problems [project] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--project` | text | Project id, such as my-game |
+| `--type` | text |  |
+| `--limit` | whole number, up to 2000 | Default: `200`. |
+
+### activity
+
+What people, agents and scans have done lately. Changes nothing.
+
+```
+lexicon activity [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--limit` | whole number, up to 500 | Default: `50`. |
+| `--after` | whole number |  |
+
+### guide
+
+Answers questions about using Lexicon from its own guide: every feature, setting, command, API address and tool. Ask a question, name a page, or leave both out to list the pages. Changes nothing.
+
+```
+lexicon guide [question] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--question` | text | Such as "how do I share an asset with S3" |
+| `--page` | text | Read a whole page |
+
+## Look
+
+### view
+
+Draws an asset and returns pictures: any angle, skin, earlier version, single part, or shading. Use it to check what something looks like before choosing or changing it. Changes nothing.
+
+```
+lexicon view <id> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--angles` | any of `default`, `front`, `back`, `left`, `right`, `top`, `low`, at most 7 | Default: `["default"]`. |
+| `--skin` | text | Skin name or number |
+| `--version` | whole number |  |
+| `--part` | text | Show one part alone |
+| `--shading` | `material`, `clay`, `wireframe`, `normals`, `uv`, `parts` |  |
+| `--layout` | `kit`, `assembled` |  |
+| `--size` | whole number, from 128, up to 1536 | Default: `640`. |
+
+### compare
+
+One numbered sheet with a picture of each asset, plus their key figures. Good for choosing between search results. Changes nothing.
+
+```
+lexicon compare <ids> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--ids` (required) | list, at most 36 |  |
+| `--cell` | whole number, from 96, up to 512 | Default: `256`. |
+
+## Organize
+
+### organize
+
+Tag, rename, set a status, favorite, add notes or add to a collection, for one asset or hundreds. This changes only what Lexicon says about them, never the game files. Short: `tag`.
+
+```
+lexicon organize <ids> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--ids` (required) | list, at most 500 | Asset ids |
+| `--add-tags` | list |  |
+| `--remove-tags` | list |  |
+| `--status` | `idea`, `in progress`, `ready`, `approved`, `archived`, `none` |  |
+| `--favorite` | yes or no |  |
+| `--title` | text, at most 120 characters | Display name; one asset only. Empty text goes back to the original |
+| `--notes` | text, at most 10000 characters |  |
+| `--add-to` | text | Collection id or name; made if new |
+| `--remove-from` | text | Collection id |
+| `--layout` | `kit`, `assembled` | kit spreads the parts out in the viewer |
+
+### collections
+
+All collections and what is in them. Changes nothing.
+
+```
+lexicon collections
+```
+
+No options.
+
+### collection-save
+
+Makes a named set of assets, which can span games, or changes its name, description or members.
+
+```
+lexicon collection-save <name> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--name` (required) | text, at most 80 characters |  |
+| `--id` | text | Give the id to rename an existing one |
+| `--about` | text, at most 1000 characters |  |
+| `--ids` | list | Replaces the members |
+
+### collection-delete
+
+Removes a collection. The assets in it are not touched. **Replaces or removes something.**
+
+```
+lexicon collection-delete <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text |  |
+
+### add-skin
+
+Lets a model wear another texture in the viewer, next to the skins found automatically. Give the material name and the texture asset for each map.
+
+```
+lexicon add-skin <id> <name> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--name` (required) | text, at most 80 characters |  |
+| `--maps` (required) | list of objects | Each has: `material` (Material name, or * for all), `slot`, `texture` (Texture asset id). |
+
+### remove-skin
+
+Takes away a skin that was added by hand. The texture stays. **Replaces or removes something.**
+
+```
+lexicon remove-skin <id> <name>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--name` (required) | text |  |
+
+### link-source
+
+Says which Blender file a model was made from, when the automatic match is missing or wrong.
+
+```
+lexicon link-source <id> <blend>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--blend` (required) | text | Blender asset id, or "none" to go back to the automatic match |
+
+## Versions
+
+### versions
+
+Every stored version of an asset with date, origin (saved, git, old build), notes and figures. Changes nothing. Short: `history`.
+
+```
+lexicon versions <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### compare-versions
+
+What changed between two versions: figures, materials, parts and files. Changes nothing. Short: `diff`.
+
+```
+lexicon compare-versions <id> <from> <to>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--from` (required) | whole number |  |
+| `--to` (required) | whole number |  |
+
+### save-version
+
+Stores the asset as it is in the game folder this moment, with a name and note. Changes are also stored by themselves; use this to mark a moment that matters. Local Lexicon only.
+
+```
+lexicon save-version <id> [label] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--label` | text, at most 80 characters |  |
+| `--note` | text, at most 2000 characters |  |
+
+### label-version
+
+Gives a stored version a name or note.
+
+```
+lexicon label-version <id> <version> [label] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--version` (required) | whole number |  |
+| `--label` | text, at most 80 characters |  |
+| `--note` | text, at most 2000 characters |  |
+
+### restore
+
+Puts an earlier version back in the game folder, replacing the files there now. What is there now is stored first, and the reply says which version undoes it. **Replaces or removes something.** Local Lexicon only.
+
+```
+lexicon restore <id> <version>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id |
+| `--version` (required) | whole number |  |
+
+### deleted
+
+Assets whose files are gone from the game folder but whose versions are still stored. Restore brings one back. Changes nothing.
+
+```
+lexicon deleted
+```
+
+No options.
+
+## Share
+
+### download
+
+Saves an asset, with the textures it needs, as a file in a folder you name. Never overwrites. Local Lexicon only.
+
+```
+lexicon download <id> <folder> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--folder` (required) | text | Folder to save in |
+| `--version` | whole number |  |
+
+### copy-to-project
+
+Copies an asset and the textures it needs into a folder of another project. Never overwrites: if a file is already there, nothing is copied. Local Lexicon only. Short: `copy`.
+
+```
+lexicon copy-to-project <id> <project> <folder> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--project` (required) | text | Project id, such as my-game |
+| `--folder` (required) | text | Folder inside that project |
+| `--version` | whole number |  |
+
+### open
+
+Opens an asset in Blender, shows it in its folder, or opens the code line that uses it. Local Lexicon only.
+
+```
+lexicon open <id> [in] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--in` | `blender`, `folder`, `editor` | Default: `"folder"`. |
+| `--file` | text | For editor: file inside the project |
+| `--line` | whole number |  |
+
+### s3-status
+
+Whether an S3 bucket is set up and can be reached. Changes nothing.
+
+```
+lexicon s3-status
+```
+
+No options.
+
+### s3-setup
+
+Names the bucket to share and back up to. Works with AWS, Cloudflare R2, Backblaze, MinIO and others. Keys are read from AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY or an AWS profile, never stored here. Local Lexicon only.
+
+```
+lexicon s3-setup <bucket> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--bucket` (required) | text |  |
+| `--endpoint` | text |  |
+| `--region` | text |  |
+| `--prefix` | text |  |
+| `--path-style` | yes or no |  |
+| `--profile` | text |  |
+
+### s3-share
+
+Uploads an asset to your S3 bucket and returns a link anyone can download it from until it expires (7 days at most). **Sends something off this computer.** Short: `share`.
+
+```
+lexicon s3-share <id> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--version` | whole number |  |
+| `--hours` | number, from 0.1, up to 168 | Default: `72`. |
+
+### s3-shares
+
+Files uploaded for sharing that are still in the bucket. Changes nothing.
+
+```
+lexicon s3-shares
+```
+
+No options.
+
+### s3-unshare
+
+Deletes a shared file from the bucket, so its link stops working. The library copy stays. **Replaces or removes something.** **Sends something off this computer.**
+
+```
+lexicon s3-unshare <key>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--key` (required) | text |  |
+
+### s3-backup
+
+Copies the whole version store to the bucket. Only new files are sent. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `backup`.
+
+```
+lexicon s3-backup [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--dry` | yes or no | Default: `false`. |
+
+### s3-fetch-backup
+
+Fetches stored versions and notes from the bucket that are missing here. Adds; never overwrites newer notes. Local Lexicon only.
+
+```
+lexicon s3-fetch-backup
+```
+
+No options.
+
+## Git
+
+### git-status
+
+Whether an asset's files are committed, changed or not in git, with the branch, remote and recent commits. Without an id: whether git and GitHub are ready to use. Changes nothing. Local Lexicon only. Short: `status`.
+
+```
+lexicon git-status [id]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### git-commit
+
+Commits the files of the named assets, and nothing else that is changed or staged, to the game's own repository. Local Lexicon only. Short: `commit`.
+
+```
+lexicon git-commit <ids> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--ids` (required) | list, at most 500 | Asset ids |
+| `--message` | text |  |
+| `--branch` | text | Commit on this branch, made if new |
+
+### git-push
+
+Pushes the current branch of the repository that holds an asset. This sends every unpushed commit on that branch. **Sends something off this computer.** Local Lexicon only.
+
+```
+lexicon git-push <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### github-pr
+
+Opens a GitHub pull request, a draft unless told otherwise, from the current branch of the repository that holds an asset. **Sends something off this computer.** Local Lexicon only.
+
+```
+lexicon github-pr <id> <title> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `--title` (required) | text |  |
+| `--body` | text |  |
+| `--draft` | yes or no | Default: `true`. |
+
+### github-release
+
+Packs assets with their textures and attaches them to a GitHub release. A new release starts as a draft. **Sends something off this computer.** Local Lexicon only.
+
+```
+lexicon github-release <tag> <ids> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--tag` (required) | text |  |
+| `--ids` (required) | list, at most 500 | Asset ids |
+| `--title` | text |  |
+| `--notes` | text |  |
+| `--repo` | text | owner/name, when it is not the game's own repository |
+
+## Hosted
+
+### remotes
+
+Hosted Lexicons this library can be pushed to. Changes nothing. Local Lexicon only.
+
+```
+lexicon remotes
+```
+
+No options.
+
+### remote-add
+
+Names a hosted Lexicon to push to. The token is best typed at the command line prompt or given as LEXICON_REMOTE_TOKEN. Local Lexicon only.
+
+```
+lexicon remote-add <name> <url> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--name` (required) | text |  |
+| `--url` (required) | text |  |
+
+### remote-push
+
+Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `push`.
+
+```
+lexicon remote-push [name] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--name` | text |  |
+| `--history` | yes or no | Also send old versions. Default: `false`. |
+| `--sources` | yes or no | Also send Blender files. Default: `false`. |
+| `--notes` | yes or no | Also send the text of your Obsidian notes. Default: `false`. |
+| `--dry` | yes or no | Default: `false`. |
+
+### remote-pull
+
+Merges tags, notes, statuses and collections made on the hosted copy. The newest change to each asset wins. Local Lexicon only. Short: `pull`.
+
+```
+lexicon remote-pull [name]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--name` | text |  |
+
+## Notes
+
+### notes-search
+
+Searches the text, titles, tags and headings of your Obsidian vaults. Words are matched from their beginning; put a phrase in quotes. With no words it lists the newest notes. Changes nothing. Short: `notes`.
+
+```
+lexicon notes-search [query] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--query` | text |  |
+| `--vault` | text | Vault id |
+| `--tag` | text | Also finds nested tags such as art/trees for art |
+| `--limit` | whole number, from 1, up to 200 | Default: `20`. |
+| `--offset` | whole number, from 0 | Default: `0`. |
+
+### note-get
+
+The full text of a note, with its tags, the notes it links to and the notes that link to it. Changes nothing. Short: `note`.
+
+```
+lexicon note-get <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Note id such as "my-vault:Design/Trucks.md", or a title that fits only one note |
+
+### notes-about
+
+Notes that name an asset by its title or file name. Changes nothing.
+
+```
+lexicon notes-about <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### vaults
+
+The Obsidian vaults that can be searched, with their size and tags. Changes nothing.
+
+```
+lexicon vaults
+```
+
+No options.
+
+### vault-add
+
+Keeps a searchable copy of the notes in an Obsidian vault, or any folder of Markdown files. Lexicon only reads the folder. Local Lexicon only.
+
+```
+lexicon vault-add <root> [name] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--root` (required) | text | Full path of the vault folder |
+| `--name` | text | The folder name when left out |
+| `--id` | text |  |
+
+### vault-remove
+
+Takes a vault and its notes out of Lexicon. The vault folder is not touched. **Replaces or removes something.** Local Lexicon only.
+
+```
+lexicon vault-remove <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text |  |
+
+### vault-scan
+
+Picks up notes that were added, changed or deleted. Lexicon also does this by itself while it is open. Local Lexicon only.
+
+```
+lexicon vault-scan [vaults]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--vaults` | list |  |
+
+## Library
+
+### update-check
+
+Asks GitHub whether a newer Lexicon has been released, and says what changed and how to update. It installs nothing and sends nothing about your library. Changes nothing. Short: `updates`.
+
+```
+lexicon update-check [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--remembered` | yes or no | Give the last answer without asking GitHub again. Default: `false`. |
+
+### update-auto
+
+Turns the daily check for a newer Lexicon on or off. Local Lexicon only.
+
+```
+lexicon update-auto <on>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--on` (required) | yes or no |  |
+
+### scan
+
+Reads the game folders again and stores a new version of anything that changed. Lexicon also does this by itself while it is open. Local Lexicon only. Short: `sync`.
+
+```
+lexicon scan [projects]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--projects` | list |  |
+
+### make-pictures
+
+Reads new Blender files and draws any picture or turntable that is missing or out of date. Local Lexicon only. Short: `render`.
+
+```
+lexicon make-pictures [project]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--project` | text | Project id, such as my-game |
+
+### project-add
+
+Adds a game folder to the library and scans it. Lexicon only reads it. Local Lexicon only.
+
+```
+lexicon project-add <root> <name> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--root` (required) | text | Full path of the game folder |
+| `--name` (required) | text |  |
+| `--id` | text |  |
+| `--engine` | text |  |
+| `--sources` | list | Folders inside it that hold assets; everything when left out |
+| `--code` | list | Folders that hold code |
+| `--history` | list | Folders of old builds, read as past versions |
+| `--shipped` | list |  |
+| `--ignore` | list | Patterns to leave out |
+
+### project-remove
+
+Takes a game out of the library. Its folder is not touched, and its stored versions are kept in case it comes back. **Replaces or removes something.** Local Lexicon only.
+
+```
+lexicon project-remove <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Project id, such as my-game |
+
+### tidy-store
+
+Removes leftover pictures that nothing points at. Stored versions are never removed. **Replaces or removes something.** Local Lexicon only.
+
+```
+lexicon tidy-store [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--dry` | yes or no | Default: `true`. |
+
+### check-store
+
+Checks that the files of every stored version are there. Changes nothing.
+
+```
+lexicon check-store
+```
+
+No options.

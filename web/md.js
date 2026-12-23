@@ -1,0 +1,23 @@
+/** Markdown to elements. Text goes in as text and only safe links become links, so a note cannot run anything. */
+const el = (t, p = {}, ...k) => { const e = document.createElement(t); Object.assign(e, p); e.append(...k.flat(9)); return e; };
+export const slug = s => s.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/ /g, '-');
+/** `wiki(target)` gives the address for a [[link]] or a link to another page, or null. */
+export function markdown(text, { wiki = () => null } = {}) {
+  const inline = s => { const out = [], re = /(`+)(.+?)\1|!\[\[([^\]]+)\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|!\[([^\]]*)\]\(([^)\s]+)[^)]*\)|\[([^\]]+)\]\(([^)\s]+)[^)]*\)|\*\*(.+?)\*\*|==(.+?)==|~~(.+?)~~|(?<![\w*])\*([^*\s][^*]*?)\*(?!\w)|(?<!\w)_([^_\s][^_]*?)_(?!\w)|(https?:\/\/[^\s<>)]+[^\s<>).,;:])/g; let at = 0;
+    for (const m of s.matchAll(re)) { out.push(s.slice(at, m.index)); at = m.index + m[0].length; const link = (h, t) => { const ok = /^(https?:|mailto:|#)/i.test(h) ? h : wiki(decodeURIComponent(h)); return ok ? el('a', { href: ok, ...(/^http/i.test(ok) ? { target: '_blank', rel: 'noopener noreferrer' } : {}) }, inline(t)) : el('span', { className: 'soft', title: 'No such page' }, inline(t)); };
+      if (m[2] != null) out.push(el('code', {}, m[2].trim())); else if (m[3]) out.push(el('span', { className: 'soft' }, `[${m[3]}]`)); else if (m[4]) out.push(link(wiki(m[4].split('#')[0].trim()) || 'x-none', m[5] || m[4])); else if (m[7]) out.push(/^\/?[\w./-]+$/.test(m[7]) && wiki(m[7]) ? el('img', { src: wiki(m[7]), alt: m[6] }) : el('span', { className: 'soft' }, `[${m[6] || 'picture'}]`)); else if (m[9]) out.push(link(m[9], m[8])); else if (m[10]) out.push(el('strong', {}, inline(m[10]))); else if (m[11]) out.push(el('mark', {}, inline(m[11]))); else if (m[12]) out.push(el('del', {}, inline(m[12]))); else if (m[13] || m[14]) out.push(el('em', {}, inline(m[13] || m[14]))); else if (m[15]) out.push(el('a', { href: m[15], target: '_blank', rel: 'noopener noreferrer' }, m[15])); }
+    out.push(s.slice(at)); return out.filter(x => x !== ''); };
+  const L = text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').replace(/%%[\s\S]*?%%/g, '').split(/\r?\n/), out = []; let i = 0; const item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/, cells = l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replaceAll('\\|', '|'));
+  const list = depth => { const e = el(/\d/.test(L[i].match(item)[2]) ? 'ol' : 'ul'); while (i < L.length) { const m = L[i].match(item); if (!m) { if (L[i].trim() && /^\s/.test(L[i]) && e.lastChild) { e.lastChild.append(' ', ...inline(L[i++].trim())); continue; } break; } const d = m[1].replace(/\t/g, '    ').length; if (d < depth) break; if (d > depth + 1 && e.lastChild) { e.lastChild.append(list(d)); continue; } const box = m[3].match(/^\[([ xX])\]\s+(.*)$/); e.append(el('li', {}, box ? [el('input', { type: 'checkbox', checked: box[1] !== ' ', disabled: true }), ' '] : [], inline(box ? box[2] : m[3]))); i++; } return e; };
+  while (i < L.length) {
+    const l = L[i]; let m; if (!l.trim()) { i++; continue; }
+    if ((m = l.match(/^\s*(```+|~~~+)(.*)$/))) { const b = []; i++; while (i < L.length && !L[i].trim().startsWith(m[1])) b.push(L[i++]); i++; out.push(el('pre', {}, el('code', {}, b.join('\n')))); continue; }
+    if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*$/))) { const plain = m[2].replace(/[`*]|\[([^\]]*)\]\([^)]*\)/g, '$1'); out.push(el(`h${m[1].length}`, { id: slug(plain) }, inline(m[2]))); i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push(el('hr')); i++; continue; }
+    if (/^\s*>/.test(l)) { const b = []; while (i < L.length && /^\s*>/.test(L[i])) b.push(L[i++].replace(/^\s*>\s?/, '')); const c = b[0].match(/^\[!(\w+)\][+-]?\s*(.*)$/); if (c) b[0] = `**${c[2] || c[1][0].toUpperCase() + c[1].slice(1).toLowerCase()}**\n`; out.push(el('blockquote', {}, markdown(b.join('\n'), { wiki }))); continue; }
+    if (item.test(l)) { out.push(list(l.match(item)[1].replace(/\t/g, '    ').length)); continue; }
+    if (l.includes('|') && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(L[i + 1] || '')) { const t = el('table', { className: 'table' }, el('tr', {}, cells(l).map(c => el('th', {}, inline(c))))); i += 2; while (i < L.length && L[i].includes('|')) t.append(el('tr', {}, cells(L[i++]).map(c => el('td', {}, inline(c))))); out.push(el('div', { className: 'wide' }, t)); continue; }
+    const b = [l]; i++; while (i < L.length && L[i].trim() && !/^(#{1,6}\s|\s*(```|~~~|>))/.test(L[i]) && !item.test(L[i])) b.push(L[i++]); out.push(el('p', {}, inline(b.join(' '))));
+  }
+  return out;
+}

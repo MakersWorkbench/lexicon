@@ -1,0 +1,850 @@
+Every address, with every input. For how to call it, see [API](API).
+
+<!-- Written by scripts/docs.js from src/ops.js. Change those, then run: npm run docs -->
+
+## All addresses
+
+All of these start with `/api/v1`.
+
+| Method | Address | Does |
+| --- | --- | --- |
+| GET | `/overview` | [Overview](#overview) |
+| GET | `/assets` | [Search assets](#search) |
+| GET | `/assets/{id}` | [Asset details](#get) |
+| PATCH | `/assets/{id}` | [Organize assets](#organize) |
+| GET | `/assets/{id}/usage` | [Where it is used](#usage) |
+| GET | `/assets/{id}/versions` | [Version history](#versions) |
+| POST | `/assets/{id}/versions` | [Save a version now](#save_version) |
+| GET | `/assets/{id}/versions/compare` | [Compare two versions](#compare_versions) |
+| PATCH | `/assets/{id}/versions/{version}` | [Name a version](#label_version) |
+| POST | `/assets/{id}/versions/{version}/restore` | [Restore a version](#restore) |
+| GET | `/assets/{id}/git` | [Git status of an asset](#git_status) |
+| POST | `/assets/{id}/share` | [Share a link](#s3_share) |
+| POST | `/assets/{id}/skins` | [Add a skin](#add_skin) |
+| DELETE | `/assets/{id}/skins/{name}` | [Remove an added skin](#remove_skin) |
+| PUT | `/assets/{id}/source` | [Link a Blender source](#link_source) |
+| GET | `/assets/{id}/notes` | [Notes about an asset](#notes_about) |
+| GET | `/notes` | [Search notes](#notes_search) |
+| GET | `/notes/{id}` | [Read a note](#note_get) |
+| GET | `/vaults` | [List vaults](#vaults) |
+| POST | `/vaults` | [Add an Obsidian vault](#vault_add) |
+| DELETE | `/vaults/{id}` | [Remove a vault](#vault_remove) |
+| GET | `/guide` | [How Lexicon works](#guide) |
+| GET | `/updates` | [Check for updates](#update_check) |
+| PUT | `/updates` | [Automatic update checks](#update_auto) |
+| GET | `/problems` | [Problems](#problems) |
+| GET | `/activity` | [Recent activity](#activity) |
+| GET | `/deleted` | [Deleted assets](#deleted) |
+| GET | `/collections` | [List collections](#collections) |
+| POST | `/collections` | [Make or change a collection](#collection_save) |
+| PUT | `/collections/{id}` | [Make or change a collection](#collection_save) |
+| DELETE | `/collections/{id}` | [Delete a collection](#collection_delete) |
+| POST | `/scan` | [Scan for changes](#scan) |
+| POST | `/projects` | [Add a game](#project_add) |
+| DELETE | `/projects/{id}` | [Remove a game](#project_remove) |
+| GET | `/assets/{id}/picture` | A WebP picture. Takes `angle`, `skin`, `version`, `part`, `shading`, `size` |
+| GET | `/assets/{id}/file` | The file, or a zip with its textures. Takes `version` |
+| GET | `/events` | Live events, as server-sent events |
+| GET | `/openapi.json` | OpenAPI 3.1 description |
+| POST | `/login` | Hosted: trades a token for a sign-in cookie |
+| GET or POST | `/ops/{operation}` | Any operation below. GET only for those that change nothing |
+
+## Find
+
+### overview
+
+What the library holds: projects with counts, collections, tags, version store size and how many problems there are. A good first call. Changes nothing.
+
+```
+GET /api/v1/overview
+POST /api/v1/ops/overview
+```
+
+No options.
+
+### search
+
+Find models, Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing.
+
+```
+GET /api/v1/assets
+POST /api/v1/ops/search
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `query` | text | Words, a "quoted phrase", -word to leave out, or a field: tag: kind: game: category: status: format: part: material: is:used\|unused\|favorite\|animated |
+| `kind` | any of `model`, `blend`, `material`, `texture` |  |
+| `project` | list | Project ids |
+| `category` | list | Such as vehicle, character, nature, building, livery, blank livery, texture set |
+| `usage` | `used`, `unused` |  |
+| `status` | `idea`, `in progress`, `ready`, `approved`, `archived` |  |
+| `tag` | text | A tag someone added or an automatic one |
+| `collection` | text |  |
+| `favorite` | yes or no |  |
+| `slot` | text | Texture type: color, normal, rough, metal, ao, height |
+| `has` | `skins`, `versions`, `animation` |  |
+| `sort` | `name`, `newest`, `changed`, `largest`, `triangles` |  |
+| `limit` | whole number, from 1, up to 1000 | Default: `40`. |
+| `offset` | whole number, from 0 | Default: `0`. |
+
+### get
+
+Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. Changes nothing.
+
+```
+GET /api/v1/assets/{id}
+POST /api/v1/ops/get
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `version` | whole number | Show the asset as it was at this version |
+
+### usage
+
+Every place an asset is used: code and scene lines, models and materials that depend on it, build scripts that make it, and builds it shipped in. Changes nothing.
+
+```
+GET /api/v1/assets/{id}/usage
+POST /api/v1/ops/usage
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### problems
+
+Things worth fixing: missing textures, files that will not open, unused models, heavy models, oversized textures, duplicates, models with no Blender source. Changes nothing.
+
+```
+GET /api/v1/problems
+POST /api/v1/ops/problems
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `project` | text | Project id, such as my-game |
+| `type` | text |  |
+| `limit` | whole number, up to 2000 | Default: `200`. |
+
+### activity
+
+What people, agents and scans have done lately. Changes nothing.
+
+```
+GET /api/v1/activity
+POST /api/v1/ops/activity
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `limit` | whole number, up to 500 | Default: `50`. |
+| `after` | whole number |  |
+
+### guide
+
+Answers questions about using Lexicon from its own guide: every feature, setting, command, API address and tool. Ask a question, name a page, or leave both out to list the pages. Changes nothing.
+
+```
+GET /api/v1/guide
+POST /api/v1/ops/guide
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `question` | text | Such as "how do I share an asset with S3" |
+| `page` | text | Read a whole page |
+
+## Look
+
+### view
+
+Draws an asset and returns pictures: any angle, skin, earlier version, single part, or shading. Use it to check what something looks like before choosing or changing it. Changes nothing.
+
+```
+POST /api/v1/ops/view
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `angles` | any of `default`, `front`, `back`, `left`, `right`, `top`, `low`, at most 7 | Default: `["default"]`. |
+| `skin` | text | Skin name or number |
+| `version` | whole number |  |
+| `part` | text | Show one part alone |
+| `shading` | `material`, `clay`, `wireframe`, `normals`, `uv`, `parts` |  |
+| `layout` | `kit`, `assembled` |  |
+| `size` | whole number, from 128, up to 1536 | Default: `640`. |
+
+### compare
+
+One numbered sheet with a picture of each asset, plus their key figures. Good for choosing between search results. Changes nothing.
+
+```
+POST /api/v1/ops/compare
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `ids` (required) | list, at most 36 |  |
+| `cell` | whole number, from 96, up to 512 | Default: `256`. |
+
+## Organize
+
+### organize
+
+Tag, rename, set a status, favorite, add notes or add to a collection, for one asset or hundreds. This changes only what Lexicon says about them, never the game files.
+
+```
+PATCH /api/v1/assets/{id}
+POST /api/v1/ops/organize
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `ids` (required) | list, at most 500 | Asset ids |
+| `addTags` | list |  |
+| `removeTags` | list |  |
+| `status` | `idea`, `in progress`, `ready`, `approved`, `archived`, `none` |  |
+| `favorite` | yes or no |  |
+| `title` | text, at most 120 characters | Display name; one asset only. Empty text goes back to the original |
+| `notes` | text, at most 10000 characters |  |
+| `addTo` | text | Collection id or name; made if new |
+| `removeFrom` | text | Collection id |
+| `layout` | `kit`, `assembled` | kit spreads the parts out in the viewer |
+
+### collections
+
+All collections and what is in them. Changes nothing.
+
+```
+GET /api/v1/collections
+POST /api/v1/ops/collections
+```
+
+No options.
+
+### collection_save
+
+Makes a named set of assets, which can span games, or changes its name, description or members.
+
+```
+POST /api/v1/collections
+PUT /api/v1/collections/{id}
+POST /api/v1/ops/collection_save
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `name` (required) | text, at most 80 characters |  |
+| `id` | text | Give the id to rename an existing one |
+| `about` | text, at most 1000 characters |  |
+| `ids` | list | Replaces the members |
+
+### collection_delete
+
+Removes a collection. The assets in it are not touched. **Replaces or removes something.**
+
+```
+DELETE /api/v1/collections/{id}
+POST /api/v1/ops/collection_delete
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text |  |
+
+### add_skin
+
+Lets a model wear another texture in the viewer, next to the skins found automatically. Give the material name and the texture asset for each map.
+
+```
+POST /api/v1/assets/{id}/skins
+POST /api/v1/ops/add_skin
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `name` (required) | text, at most 80 characters |  |
+| `maps` (required) | list of objects | Each has: `material` (Material name, or * for all), `slot`, `texture` (Texture asset id). |
+
+### remove_skin
+
+Takes away a skin that was added by hand. The texture stays. **Replaces or removes something.**
+
+```
+DELETE /api/v1/assets/{id}/skins/{name}
+POST /api/v1/ops/remove_skin
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `name` (required) | text |  |
+
+### link_source
+
+Says which Blender file a model was made from, when the automatic match is missing or wrong.
+
+```
+PUT /api/v1/assets/{id}/source
+POST /api/v1/ops/link_source
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `blend` (required) | text | Blender asset id, or "none" to go back to the automatic match |
+
+## Versions
+
+### versions
+
+Every stored version of an asset with date, origin (saved, git, old build), notes and figures. Changes nothing.
+
+```
+GET /api/v1/assets/{id}/versions
+POST /api/v1/ops/versions
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### compare_versions
+
+What changed between two versions: figures, materials, parts and files. Changes nothing.
+
+```
+GET /api/v1/assets/{id}/versions/compare
+POST /api/v1/ops/compare_versions
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `from` (required) | whole number |  |
+| `to` (required) | whole number |  |
+
+### save_version
+
+Stores the asset as it is in the game folder this moment, with a name and note. Changes are also stored by themselves; use this to mark a moment that matters. Local Lexicon only.
+
+```
+POST /api/v1/assets/{id}/versions
+POST /api/v1/ops/save_version
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `label` | text, at most 80 characters |  |
+| `note` | text, at most 2000 characters |  |
+
+### label_version
+
+Gives a stored version a name or note.
+
+```
+PATCH /api/v1/assets/{id}/versions/{version}
+POST /api/v1/ops/label_version
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `version` (required) | whole number |  |
+| `label` | text, at most 80 characters |  |
+| `note` | text, at most 2000 characters |  |
+
+### restore
+
+Puts an earlier version back in the game folder, replacing the files there now. What is there now is stored first, and the reply says which version undoes it. **Replaces or removes something.** Local Lexicon only.
+
+```
+POST /api/v1/assets/{id}/versions/{version}/restore
+POST /api/v1/ops/restore
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id |
+| `version` (required) | whole number |  |
+
+### deleted
+
+Assets whose files are gone from the game folder but whose versions are still stored. Restore brings one back. Changes nothing.
+
+```
+GET /api/v1/deleted
+POST /api/v1/ops/deleted
+```
+
+No options.
+
+## Share
+
+### download
+
+Saves an asset, with the textures it needs, as a file in a folder you name. Never overwrites. Local Lexicon only.
+
+```
+POST /api/v1/ops/download
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `folder` (required) | text | Folder to save in |
+| `version` | whole number |  |
+
+### copy_to_project
+
+Copies an asset and the textures it needs into a folder of another project. Never overwrites: if a file is already there, nothing is copied. Local Lexicon only.
+
+```
+POST /api/v1/ops/copy_to_project
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `project` (required) | text | Project id, such as my-game |
+| `folder` (required) | text | Folder inside that project |
+| `version` | whole number |  |
+
+### open
+
+Opens an asset in Blender, shows it in its folder, or opens the code line that uses it. Local Lexicon only.
+
+```
+POST /api/v1/ops/open
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `in` | `blender`, `folder`, `editor` | Default: `"folder"`. |
+| `file` | text | For editor: file inside the project |
+| `line` | whole number |  |
+
+### s3_status
+
+Whether an S3 bucket is set up and can be reached. Changes nothing.
+
+```
+POST /api/v1/ops/s3_status
+```
+
+No options.
+
+### s3_setup
+
+Names the bucket to share and back up to. Works with AWS, Cloudflare R2, Backblaze, MinIO and others. Keys are read from AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY or an AWS profile, never stored here. Local Lexicon only.
+
+```
+POST /api/v1/ops/s3_setup
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `bucket` (required) | text |  |
+| `endpoint` | text |  |
+| `region` | text |  |
+| `prefix` | text |  |
+| `pathStyle` | yes or no |  |
+| `profile` | text |  |
+
+### s3_share
+
+Uploads an asset to your S3 bucket and returns a link anyone can download it from until it expires (7 days at most). **Sends something off this computer.**
+
+```
+POST /api/v1/assets/{id}/share
+POST /api/v1/ops/s3_share
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `version` | whole number |  |
+| `hours` | number, from 0.1, up to 168 | Default: `72`. |
+
+### s3_shares
+
+Files uploaded for sharing that are still in the bucket. Changes nothing.
+
+```
+POST /api/v1/ops/s3_shares
+```
+
+No options.
+
+### s3_unshare
+
+Deletes a shared file from the bucket, so its link stops working. The library copy stays. **Replaces or removes something.** **Sends something off this computer.**
+
+```
+POST /api/v1/ops/s3_unshare
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `key` (required) | text |  |
+
+### s3_backup
+
+Copies the whole version store to the bucket. Only new files are sent. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/s3_backup
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `dry` | yes or no | Default: `false`. |
+
+### s3_fetch_backup
+
+Fetches stored versions and notes from the bucket that are missing here. Adds; never overwrites newer notes. Local Lexicon only.
+
+```
+POST /api/v1/ops/s3_fetch_backup
+```
+
+No options.
+
+## Git
+
+### git_status
+
+Whether an asset's files are committed, changed or not in git, with the branch, remote and recent commits. Without an id: whether git and GitHub are ready to use. Changes nothing. Local Lexicon only.
+
+```
+GET /api/v1/assets/{id}/git
+POST /api/v1/ops/git_status
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### git_commit
+
+Commits the files of the named assets, and nothing else that is changed or staged, to the game's own repository. Local Lexicon only.
+
+```
+POST /api/v1/ops/git_commit
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `ids` (required) | list, at most 500 | Asset ids |
+| `message` | text |  |
+| `branch` | text | Commit on this branch, made if new |
+
+### git_push
+
+Pushes the current branch of the repository that holds an asset. This sends every unpushed commit on that branch. **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/git_push
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### github_pr
+
+Opens a GitHub pull request, a draft unless told otherwise, from the current branch of the repository that holds an asset. **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/github_pr
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `title` (required) | text |  |
+| `body` | text |  |
+| `draft` | yes or no | Default: `true`. |
+
+### github_release
+
+Packs assets with their textures and attaches them to a GitHub release. A new release starts as a draft. **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/github_release
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `tag` (required) | text |  |
+| `ids` (required) | list, at most 500 | Asset ids |
+| `title` | text |  |
+| `notes` | text |  |
+| `repo` | text | owner/name, when it is not the game's own repository |
+
+## Hosted
+
+### remotes
+
+Hosted Lexicons this library can be pushed to. Changes nothing. Local Lexicon only.
+
+```
+POST /api/v1/ops/remotes
+```
+
+No options.
+
+### remote_add
+
+Names a hosted Lexicon to push to. The token is best typed at the command line prompt or given as LEXICON_REMOTE_TOKEN. Local Lexicon only.
+
+```
+POST /api/v1/ops/remote_add
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `name` (required) | text |  |
+| `url` (required) | text |  |
+| `token` | text |  |
+
+### remote_push
+
+Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/remote_push
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `name` | text |  |
+| `history` | yes or no | Also send old versions. Default: `false`. |
+| `sources` | yes or no | Also send Blender files. Default: `false`. |
+| `notes` | yes or no | Also send the text of your Obsidian notes. Default: `false`. |
+| `dry` | yes or no | Default: `false`. |
+
+### remote_pull
+
+Merges tags, notes, statuses and collections made on the hosted copy. The newest change to each asset wins. Local Lexicon only.
+
+```
+POST /api/v1/ops/remote_pull
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `name` | text |  |
+
+## Notes
+
+### notes_search
+
+Searches the text, titles, tags and headings of your Obsidian vaults. Words are matched from their beginning; put a phrase in quotes. With no words it lists the newest notes. Changes nothing.
+
+```
+GET /api/v1/notes
+POST /api/v1/ops/notes_search
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `query` | text |  |
+| `vault` | text | Vault id |
+| `tag` | text | Also finds nested tags such as art/trees for art |
+| `limit` | whole number, from 1, up to 200 | Default: `20`. |
+| `offset` | whole number, from 0 | Default: `0`. |
+
+### note_get
+
+The full text of a note, with its tags, the notes it links to and the notes that link to it. Changes nothing.
+
+```
+GET /api/v1/notes/{id}
+POST /api/v1/ops/note_get
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Note id such as "my-vault:Design/Trucks.md", or a title that fits only one note |
+
+### notes_about
+
+Notes that name an asset by its title or file name. Changes nothing.
+
+```
+GET /api/v1/assets/{id}/notes
+POST /api/v1/ops/notes_about
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+
+### vaults
+
+The Obsidian vaults that can be searched, with their size and tags. Changes nothing.
+
+```
+GET /api/v1/vaults
+POST /api/v1/ops/vaults
+```
+
+No options.
+
+### vault_add
+
+Keeps a searchable copy of the notes in an Obsidian vault, or any folder of Markdown files. Lexicon only reads the folder. Local Lexicon only.
+
+```
+POST /api/v1/vaults
+POST /api/v1/ops/vault_add
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `root` (required) | text | Full path of the vault folder |
+| `name` | text | The folder name when left out |
+| `id` | text |  |
+
+### vault_remove
+
+Takes a vault and its notes out of Lexicon. The vault folder is not touched. **Replaces or removes something.** Local Lexicon only.
+
+```
+DELETE /api/v1/vaults/{id}
+POST /api/v1/ops/vault_remove
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text |  |
+
+### vault_scan
+
+Picks up notes that were added, changed or deleted. Lexicon also does this by itself while it is open. Local Lexicon only.
+
+```
+POST /api/v1/ops/vault_scan
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `vaults` | list |  |
+
+## Library
+
+### update_check
+
+Asks GitHub whether a newer Lexicon has been released, and says what changed and how to update. It installs nothing and sends nothing about your library. Changes nothing.
+
+```
+GET /api/v1/updates
+POST /api/v1/ops/update_check
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `remembered` | yes or no | Give the last answer without asking GitHub again. Default: `false`. |
+
+### update_auto
+
+Turns the daily check for a newer Lexicon on or off. Local Lexicon only.
+
+```
+PUT /api/v1/updates
+POST /api/v1/ops/update_auto
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `on` (required) | yes or no |  |
+
+### scan
+
+Reads the game folders again and stores a new version of anything that changed. Lexicon also does this by itself while it is open. Local Lexicon only.
+
+```
+POST /api/v1/scan
+POST /api/v1/ops/scan
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `projects` | list |  |
+
+### make_pictures
+
+Reads new Blender files and draws any picture or turntable that is missing or out of date. Local Lexicon only.
+
+```
+POST /api/v1/ops/make_pictures
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `project` | text | Project id, such as my-game |
+
+### project_add
+
+Adds a game folder to the library and scans it. Lexicon only reads it. Local Lexicon only.
+
+```
+POST /api/v1/projects
+POST /api/v1/ops/project_add
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `root` (required) | text | Full path of the game folder |
+| `name` (required) | text |  |
+| `id` | text |  |
+| `engine` | text |  |
+| `sources` | list | Folders inside it that hold assets; everything when left out |
+| `code` | list | Folders that hold code |
+| `history` | list | Folders of old builds, read as past versions |
+| `shipped` | list |  |
+| `ignore` | list | Patterns to leave out |
+
+### project_remove
+
+Takes a game out of the library. Its folder is not touched, and its stored versions are kept in case it comes back. **Replaces or removes something.** Local Lexicon only.
+
+```
+DELETE /api/v1/projects/{id}
+POST /api/v1/ops/project_remove
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Project id, such as my-game |
+
+### tidy_store
+
+Removes leftover pictures that nothing points at. Stored versions are never removed. **Replaces or removes something.** Local Lexicon only.
+
+```
+POST /api/v1/ops/tidy_store
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `dry` | yes or no | Default: `true`. |
+
+### check_store
+
+Checks that the files of every stored version are there. Changes nothing.
+
+```
+POST /api/v1/ops/check_store
+```
+
+No options.

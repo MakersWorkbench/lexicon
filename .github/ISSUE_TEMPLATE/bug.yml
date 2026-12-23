@@ -1,0 +1,12 @@
+name: Something is wrong
+description: Report a problem with Lexicon
+labels: [bug]
+body:
+  - type: markdown
+    attributes: { value: "Leave out keys, tokens and private paths. For a security problem, use Security, Report a vulnerability instead." }
+  - type: textarea
+    attributes: { label: What happened?, description: "What you did, what you expected, and what you saw." }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Versions, description: "Output of `lexicon version` and `node --version`, and your system." }
+    validations: { required: true }

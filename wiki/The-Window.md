@@ -1,0 +1,59 @@
+The window has a list on the left, a search bar at the top, and your assets as pictures.
+
+![The library in the dark theme](images/library-dark.webp)
+
+## The list on the left
+
+- **Library:** models, Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
+- **Games:** one entry for each game. **Add** beside the heading adds another.
+- **Collections:** sets you make yourself. See [Organizing](Organizing).
+- **Tags:** the tags people and agents have added.
+- **Notes:** your Obsidian vaults. See [Notes and Obsidian](Notes-and-Obsidian).
+- **Problems:** things worth fixing. See [Organizing](Organizing#problems).
+- **Activity:** what you, your agents and Lexicon have done lately.
+- **Deleted assets:** files that are gone from a game but still stored. See [Versions](Versions#deleted-assets).
+- **API** opens the API docs, and **Guide** opens this guide.
+- **Check for updates:** see [Updating](Updating).
+- **Switch to dark** or **Switch to light** changes the theme. Lexicon starts in the one your computer uses.
+
+On a small screen the list hides behind the **Library** button.
+
+## Cards
+
+Each card shows a picture, the name and the main facts, such as triangles, size, number of skins and version.
+
+- **Move the mouse across a model** to spin it.
+- **Click** to open it.
+- **Star** it to make it a favorite.
+- **Tick** cards to select several. Shift-click selects a run, and Ctrl-click adds one.
+- **The slider** at the top changes the size of the pictures.
+- **The buttons under the search bar** narrow the list by game, category and more.
+
+With assets selected, a bar offers **Tag**, **Add to collection**, **Status**, **Copy ids** and **Commit**.
+
+## An asset's page
+
+![A model open in the viewer](images/model.webp)
+
+The viewer is on the left. See [Viewing Assets](Viewing-Assets). On the right are five tabs:
+
+- **Details:** triangles, vertices, draw calls, dimensions, file, dates, tags, collections, notes, Blender source, materials and textures.
+- **Used in:** code lines, scenes and other assets that use it. See [Where an Asset Is Used](Where-an-Asset-Is-Used).
+- **Parts:** each part of the model. Choose one to see it alone.
+- **Versions:** every stored version. See [Versions](Versions).
+- **Share:** download, copy to another game, S3 link and git.
+
+**Created** says where the date came from: the first git commit when there is one, otherwise the date on the file.
+
+## Keyboard
+
+| Key | Does |
+| --- | --- |
+| `/` | Search |
+| `←` `→` | Previous or next skin |
+| `[` `]` | Previous or next asset in the list |
+| `Esc` | Back, or clear the selection |
+
+## It keeps itself up to date
+
+While Lexicon is open it watches your game folders. Save a model in Blender or export a new texture, and a few seconds later the new version is stored and its picture redrawn. Anything an agent does shows up right away too.

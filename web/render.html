@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Lexicon renderer</title><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/lib/three/build/three.module.js","three/addons/":"/lib/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { Viewer, fileUrl } from './viewer.js';
+const S = 512, v = new Viewer(document.getElementById('c'), { interactive: false, size: S });
+const grab = (draws, size, cols = 1) => { const c = document.createElement('canvas'), rows = Math.ceil(draws.length / cols); c.width = size * cols; c.height = size * rows; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; draws.forEach((d, i) => { d(); g.drawImage(v.shot(), i % cols * size, (i / cols | 0) * size, size, size); }); return c.toDataURL('image/webp', 0.86); };
+const angle = o => () => v.frame(o);
+window.job = async (view, o = {}) => {
+  if (view.kind === 'texture') { const t = await v.texture(view.file.hash, 'ktx2', true, false), w = t.image.width, h = t.image.height, k = Math.min(1, 1024 / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)); v.renderer.setSize(W, H, false); const s = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2), m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); const uv = m.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, 1 - uv.getY(i)); s.add(m); cam.position.z = 1; v.renderer.render(s, cam); const large = v.canvas.toDataURL('image/webp', 0.9); v.renderer.setSize(S, S, false); v.textures.clear(); t.dispose(); return { large, info: { width: w, height: h } }; }
+  v.shade = 'material'; v.repeat = view.kind === 'material' ? 2 : 1; await v.load(view, { skin: o.skin || 0 }); if (o.shade) v.setShade(o.shade); if (o.part) v.isolate(o.part); if (o.layout) { v.spread(o.layout === 'kit'); v.ground(); }
+  if (o.shots) { v.renderer.setSize(o.size, o.size, false); const out = o.shots.map(a => grab([angle(a)], o.size)); v.renderer.setSize(S, S, false); return { shots: out }; }
+  const out = { still: grab([angle({})], 384) }; if (view.kind !== 'material') { out.info = v.stats(); out.turn = grab(Array.from({ length: 24 }, (_, i) => angle({ yaw: -35 + i * 15, turning: true })), 256, 6); }
+  if (view.skins?.length > 1) { out.skins = []; for (const s of view.skins) { await v.wear(s); out.skins.push(grab([angle({})], 256)); } } return out;
+};
+window.ready = true;
+</script>
