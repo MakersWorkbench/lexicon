@@ -96,6 +96,7 @@ async function follow() {
 }
 
 export async function start({ port, host, open } = {}) {
+  for (const s of ['SIGINT', 'SIGTERM']) process.once(s, () => process.exit(0));
   if (HOSTED && TOKEN.length < 20) throw new Error('A hosted Lexicon needs LEXICON_TOKEN: a secret of at least 20 characters');
   if (HOSTED && READER && (READER.length < 20 || READER === TOKEN)) throw new Error('LEXICON_READ_TOKEN must be its own secret of at least 20 characters');
   port = port || +process.env.PORT || (HOSTED ? 8080 : config().port) || 4747; host = host || (HOSTED ? process.env.HOST || '0.0.0.0' : '127.0.0.1'); const s = http.createServer(handler()), url = `http://localhost:${port}`;

@@ -9,11 +9,14 @@ import { need, rows, viewOf } from '../core/library.js';
 
 const LOOK = 6; // raise when the renderer's look changes, so pictures are made again
 let browser, server, opening, idle, busy = 0; const lanes = [{ line: Promise.resolve(), count: 0 }, { line: Promise.resolve(), count: 0 }]; // heavy models in one, quick swatches in the other
+/** The drawing browser goes when this program is asked to stop. Exiting closes it. */
+export function stopWhenAsked() { if (stopping) return; stopping = true; for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(s, () => process.exit(0)); }
+let stopping = false;
 async function open() {
-  if (browser) return; if (opening) return opening;
+  stopWhenAsked(); if (browser) return; if (opening) return opening;
   return opening = (async () => {
     const [{ chromium }, { handler }] = await Promise.all([import('playwright-core'), import('../server.js')]); server = http.createServer(handler({ files: true })); await new Promise(r => server.listen(0, '127.0.0.1', r));
-    const args = ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])]; let err; for (const o of [{ channel: 'chrome' }, { channel: 'msedge' }, {}]) try { browser = await chromium.launch({ ...o, args, env: cleanEnv() }); break; } catch (e) { err = e; }
+    const args = ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])]; let err; for (const o of [{ channel: 'chrome' }, { channel: 'msedge' }, {}]) try { browser = await chromium.launch({ ...o, args, env: cleanEnv(), handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false }); break; } catch (e) { err = e; }
     if (!browser) { server.close(); throw new Error(`No Chrome or Edge to draw with: ${err.message.split('\n')[0]}`); }
   })().finally(() => { opening = null; });
 }
