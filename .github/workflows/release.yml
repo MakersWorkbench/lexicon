@@ -57,8 +57,8 @@ jobs:
           lexicon version
           lexicon project-add "$PWD\assets" Brand
           Invoke-Item ([Environment]::GetFolderPath('Programs') + '\Lexicon.lnk')
-          foreach ($i in 1..40) { try { $h = Invoke-RestMethod http://localhost:4747/healthz -TimeoutSec 2; break } catch { Start-Sleep 1 } }
-          if ($h.name -ne 'Lexicon') { throw 'It did not open' }
+          foreach ($i in 1..15) { try { $h = Invoke-RestMethod http://localhost:4747/healthz -TimeoutSec 10; break } catch { $why = $_; Start-Sleep 1 } }
+          if ($h.name -ne 'Lexicon') { Get-Content "$HOME\Lexicon\lexicon.log" -ErrorAction SilentlyContinue; throw "It did not open: $why" }
           Get-Process node -ErrorAction SilentlyContinue | Where-Object Path -eq "$app\node\node.exe" | Stop-Process -Force; Start-Sleep 2
           Get-Content -Raw dist\install.ps1 | Invoke-Expression
           if (-not (Test-Path "$HOME\Lexicon\data\lexicon.db")) { throw 'The library is gone' }
