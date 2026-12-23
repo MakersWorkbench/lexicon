@@ -54,7 +54,7 @@ const unrealOf = (set, rel) => async abs => { const u = await read('uasset', set
 async function lookModel(set, find, root, rel) {
   const abs = path.join(root, rel), f = await look(abs), same = ([d, [size, time]]) => { try { const s = fs.statSync(path.join(root, d)); return s.size === size && s.mtimeMs === time; } catch { return false; } }; let g = f.meta;
   if (g?.cv !== READER || (g.preview && !has(g.preview)) || !Object.entries(g.deps || {}).every(same) || g.lost?.some(n => find.find(n, rel, { image: true }))) {
-    let o; try { o = await read('model', set, { rel }); } catch (e) { o = { error: e.message }; } g = o.error ? { error: o.error } : o.empty ? { skip: o.skip, listed: true } : { ...await readGlb(Buffer.from(o.glb)), preview: converted(rel) ? putBuffer(Buffer.from(o.glb)) : undefined };
+    let o; try { o = await read('model', set, { rel }); } catch (e) { o = { error: e.message }; } g = o.error ? { error: o.error } : o.empty ? { skip: o.skip, listed: true, empty: true } : { ...await readGlb(Buffer.from(o.glb)), preview: converted(rel) ? putBuffer(Buffer.from(o.glb)) : undefined };
     if (extOf(rel) === 'fbx') delete g.error; Object.assign(g, { cv: READER, deps: o.deps, lost: o.missing, said: o.notes }); run('UPDATE filecache SET meta=? WHERE path=?', JSON.stringify(g), abs);
   } return { ...f, meta: g };
 }
@@ -124,7 +124,7 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
   for (const [rel, f] of models) {
     if (claimed.has(rel)) continue;
     const g = f.meta || {}, extra = adapter?.model?.(rel) || {}, r = put(rel, f, 'model', { title: extra.title || titleOf(rel), category: extra.category || categoryOf(rel) }), man = [{ path: rel, hash: f.hash, size: f.size }], dir = path.posix.dirname(rel), uris = {}; manifests.set(r.id, man);
-    const m = r.meta = { format: extOf(rel), about: extra.about || g.said?.join('. ') || (g.saved ? 'Shown as the small picture Unreal saved in the file' : undefined), error: g.error, listed: g.listed, engineClass: g.cls, engineVersion: g.engineVersion, assembly: extra.assembly, looks: extra.looks, layout: kits.some(k => k.test(rel)) ? 'kit' : 'assembled', formats: [...claimed].filter(([, o]) => o === rel).map(([x]) => x) };
+    const m = r.meta = { format: extOf(rel), about: extra.about || g.said?.join('. ') || (g.saved ? 'Shown as the small picture Unreal saved in the file' : undefined), error: g.error, listed: g.listed, empty: g.empty, engineClass: g.cls, engineVersion: g.engineVersion, assembly: extra.assembly, looks: extra.looks, layout: kits.some(k => k.test(rel)) ? 'kit' : 'assembled', formats: [...claimed].filter(([, o]) => o === rel).map(([x]) => x) };
     for (const d of Object.keys(g.deps || {})) { const q = fileOf(d); if (!q || isImage(d)) continue; man.push({ path: d, hash: q.hash, size: q.size, role: 'part' }); if (files.has(d)) link(r.id, id(d), 'uses'); }
     for (const x of m.formats) { const q = files.get(x); man.push({ path: x, hash: q.hash, size: q.size, role: 'format' }); }
     if (extOf(rel) === 'vmdl') {

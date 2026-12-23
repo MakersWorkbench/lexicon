@@ -3,7 +3,7 @@ import { Worker } from 'node:worker_threads';
 import { cleanEnv } from '../core/secrets.js';
 
 /** Raise when a reader changes what it makes, so every model is read again. */
-export const READER = 1;
+export const READER = 2;
 const LANES = 2, lanes = [], line = []; let count = 0, resting;
 function start(l) {
   const w = l.worker = new Worker(new URL('./readers/worker.js', import.meta.url), { env: cleanEnv(), resourceLimits: { maxOldGenerationSizeMb: 4096 }, stdout: true, stderr: true }); w.unref(); l.sent = new Set();
