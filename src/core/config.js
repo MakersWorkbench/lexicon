@@ -1,11 +1,15 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './secrets.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const DATA = process.env.LEXICON_DATA ? path.resolve(process.env.LEXICON_DATA) : path.join(ROOT, 'data');
-export const CONFIG_FILE = process.env.LEXICON_CONFIG ? path.resolve(process.env.LEXICON_CONFIG) : path.join(ROOT, 'config.json');
+/** The installed app is replaced by each update, so everything of yours is kept outside it. */
+export const APP = fs.existsSync(path.join(ROOT, 'app.json'));
+export const HOME = process.env.LEXICON_HOME ? path.resolve(process.env.LEXICON_HOME) : APP ? path.join(os.homedir(), 'Lexicon') : ROOT;
+export const DATA = process.env.LEXICON_DATA ? path.resolve(process.env.LEXICON_DATA) : path.join(HOME, 'data');
+export const CONFIG_FILE = process.env.LEXICON_CONFIG ? path.resolve(process.env.LEXICON_CONFIG) : path.join(HOME, 'config.json');
 for (const d of ['store', 'thumbs', 'cache']) fs.mkdirSync(path.join(DATA, d), { recursive: true });
 
 export const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;

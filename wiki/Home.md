@@ -2,6 +2,8 @@
 
 Lexicon is an asset library for your games. It finds every 3D model, Blender file, material and texture in your game folders, shows each one in 3D, tells you where it is used, and keeps a copy of every version.
 
+It reads the files of Unity, Unreal, Godot, Roblox, Source, s&box, Three.js, PlayCanvas and [many other engines](File-Formats).
+
 It runs on your own computer. You can also host a copy so a team, or an agent on another machine, can look things up. People use the window, scripts use the command line and API, and AI agents use the MCP server. All of them can do the same things.
 
 ![The library](images/library.webp)
@@ -16,6 +18,8 @@ It runs on your own computer. You can also host a copy so a team, or an agent on
 
 | I want to | Read |
 | --- | --- |
+| Know if my engine's files work | [File Formats](File-Formats) |
+| Have an AI agent install it for me | [Getting Started](Getting-Started#let-an-ai-agent-install-it) |
 | Find an asset | [Search and Tags](Search-and-Tags) |
 | Turn a model around, see its wireframe or parts | [Viewing Assets](Viewing-Assets) |
 | See the skins, liveries and variants of a model | [Skins and Liveries](Skins-and-Liveries) |

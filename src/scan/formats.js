@@ -21,17 +21,17 @@ export async function imageSize(b) {
 
 /** Everything a GLB says about itself, without decoding its geometry. Embedded pictures are kept in the cache by hash. */
 export async function readGlb(file, keep = true) {
-  const b = fs.readFileSync(file); let j, bin = null;
+  const b = Buffer.isBuffer(file) ? file : fs.readFileSync(file); let j, bin = null;
   if (b.length > 20 && b.readUInt32LE(0) === 0x46546c67) {
     const l = b.readUInt32LE(12); j = JSON.parse(b.toString('utf8', 20, 20 + l)); if (b.length > 28 + l) bin = b.subarray(28 + l, 28 + l + b.readUInt32LE(20 + l));
   } else j = JSON.parse(b.toString('utf8'));
   const nodes = j.nodes || [], meshes = j.meshes || [], acc = j.accessors || [];
   const prim = p => { const n = p.indices != null ? acc[p.indices].count : acc[p.attributes.POSITION]?.count || 0, mode = p.mode ?? 4; return { tris: mode === 4 ? n / 3 | 0 : mode > 4 ? Math.max(0, n - 2) : 0, verts: acc[p.attributes.POSITION]?.count || 0 }; };
-  let tris = 0, verts = 0, draws = 0; const box = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], parts = [], matUse = new Map();
+  let tris = 0, verts = 0, draws = 0, points = 0; const box = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], parts = [], matUse = new Map();
   const visit = (i, m, part) => {
     const n = nodes[i]; m = mul(m, local(n));
     if (n.mesh != null) for (const p of meshes[n.mesh].primitives) {
-      const c = prim(p); tris += c.tris; verts += c.verts; draws++; part.tris += c.tris;
+      const c = prim(p); tris += c.tris; verts += c.verts; draws++; if (p.mode === 0) points += c.verts; part.tris += c.tris;
       if (p.material != null) { part.materials.add(p.material); matUse.set(p.material, (matUse.get(p.material) || 0) + c.tris); }
       const a = acc[p.attributes.POSITION]; if (a?.min) { const s = a.normalized ? NORMAL[a.componentType] || 1 : 1; for (let k = 0; k < 8; k++) { const v = [0, 1, 2].map(q => (k >> q & 1 ? a.max[q] : a.min[q]) / s); for (let r = 0; r < 3; r++) { const w = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r]; box[0][r] = Math.min(box[0][r], w); box[1][r] = Math.max(box[1][r], w); } } }
     }
@@ -61,7 +61,7 @@ export async function readGlb(file, keep = true) {
     return { index: i, name: m.name || `material ${i}`, color: p.baseColorFactor || [1, 1, 1, 1], metal: p.metallicFactor ?? 1, rough: p.roughnessFactor ?? 1, emissive: m.emissiveFactor, glow: m.extensions?.KHR_materials_emissive_strength?.emissiveStrength, alpha: m.alphaMode || 'OPAQUE', twoSided: !!m.doubleSided, plain: !m.pbrMetallicRoughness, extensions: Object.keys(m.extensions || {}), maps, tris: matUse.get(i) || 0 };
   });
   return {
-    tris, verts, draws, nodes: nodes.length, dims: box[0][0] < 1e8 ? box[1].map((v, i) => +(v - box[0][i]).toFixed(4)) : null, generator: j.asset?.generator, extensions: j.extensionsUsed || [],
+    tris, verts, draws, points: points || undefined, nodes: nodes.length, dims: box[0][0] < 1e8 ? box[1].map((v, i) => +(v - box[0][i]).toFixed(4)) : null, generator: j.asset?.generator, extensions: j.extensionsUsed || [],
     parts: parts.map(p => ({ ...p, materials: [...p.materials].map(i => materials[i]?.name) })), materials, images,
     animations: (j.animations || []).map((a, i) => ({ name: a.name || `clip ${i}`, seconds: +Math.max(0, ...a.samplers.map(s => acc[s.input]?.max?.[0] || 0)).toFixed(2) })), joints: Math.max(0, ...(j.skins || []).map(s => s.joints.length)),
     variants: (j.extensions?.KHR_materials_variants?.variants || []).map(v => v.name),

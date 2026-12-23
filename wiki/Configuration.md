@@ -34,6 +34,7 @@ None of these are needed for normal local use.
 
 | Variable | What it does |
 | --- | --- |
+| `LEXICON_HOME` | The folder that holds `config.json`, `adapters` and `data`. For the app, that is `Lexicon` in your user folder. Otherwise it is the folder Lexicon was installed in |
 | `LEXICON_DATA` | Where the library is kept. `data` in the Lexicon folder when left out |
 | `LEXICON_CONFIG` | Another place for `config.json`. Adapters are read from `adapters` beside it |
 | `LEXICON_MODE` | `hosted` runs the [hosted](Local-and-Hosted) kind |

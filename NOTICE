@@ -2,3 +2,7 @@ Lexicon
 Copyright 2026 TheMakersWorkbench
 
 The typeface in web/fonts is Archivo, under the SIL Open Font License. See web/fonts/archivo-OFL.txt.
+
+Lexicon reads many model formats with Assimp, the Open Asset Import Library, through assimpjs. Assimp is under the BSD 3-Clause license and assimpjs under the MIT license. Both are in node_modules/assimpjs.
+
+The apps on the releases page include Node.js. Its license is beside it, in the node folder.

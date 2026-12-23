@@ -1,5 +1,25 @@
 # Changes
 
+## 1.1.0
+
+**An app for Windows, macOS and Linux.** One command installs it, without administrator rights. It opens in a window of its own and needs no Node.js.
+
+**Files from many more engines:**
+
+- Shown in 3D: Unity prefabs and meshes, Godot scenes, Roblox places, models and meshes, Source and Quake models, and the own formats of Three.js, PlayCanvas, Babylon.js, libGDX, Defold, Stride, Panda3D and Ogre
+- Unreal `.uasset` files, with the picture Unreal saved in them
+- Collada, USD, STL, 3DS, VRM, X3D, voxels, Blockbench, Gaussian splats and more than 20 other model formats
+- Materials from Unity, Godot, Source, Stride, Cocos Creator, CryEngine, O3DE, Ogre and jMonkeyEngine
+- Pictures for TGA, PSD, DDS, VTF, HDR, EXR, TIFF, BMP, KTX, PVR and Aseprite textures
+- Closed formats, such as Maya and CryEngine models, are listed, tagged and versioned
+
+**Also new:**
+
+- Scenes in Unity, Godot, Unreal and Cocos Creator count as places where an asset is used
+- Lexicon recognizes the projects of 26 engines
+- A prompt that lets an AI agent install Lexicon
+- Models made of several files, such as OBJ with MTL, are kept together in each version
+
 ## 1.0.0
 
 The first release.

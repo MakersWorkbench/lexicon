@@ -4,11 +4,15 @@ Find what you see, and what to do about it.
 
 **`node` is not recognized, or a syntax error on start.** Install [Node.js](https://nodejs.org) 24 or newer. Check with `node --version`.
 
+**The app does not open.** Look in `lexicon.log`, in the `Lexicon` folder in your user folder. If Lexicon is already open in a terminal or another window, the app shows that one.
+
+**Windows or macOS says it does not know who made Lexicon.** That happens when the app is downloaded with a browser. Use the [install command](Getting-Started#install) instead.
+
 **Port 4747 is in use by something else.** Set another `"port"` in `config.json`.
 
 **Lexicon says it is already open.** It is. Open `http://localhost:4747`.
 
-**`lexicon` is not recognized.** Run `npm link` in the Lexicon folder, then open a new terminal.
+**`lexicon` is not recognized.** Open a new terminal. On macOS and Linux, make sure `~/.local/bin` is in your `PATH`. If you installed from the code, run `npm link` in the Lexicon folder.
 
 ## Assets
 
@@ -19,6 +23,16 @@ Find what you see, and what to do about it.
 **No picture yet.** Pictures are drawn a few at a time. If they never come, make sure Chrome or Edge is installed, then run `lexicon render` to see the reason.
 
 **A model says it will not open.** **Problems** shows the error. A missing texture or a damaged export is the usual cause.
+
+**A Unity model or prefab is missing.** Lexicon reads Unity files that are saved as text. In Unity, open **Edit, Project Settings, Editor** and set **Asset Serialization** to **Force Text**.
+
+**An Unreal asset has no picture.** Lexicon shows the small picture Unreal saves inside the file. Open the asset in Unreal, save it, and scan again. Cooked files have none.
+
+**A Roblox mesh is a plain box.** The mesh is stored on Roblox, not in your file. Save it in your project as its id, such as `123456789.mesh`, or keep the source model there.
+
+**It says "Git LFS placeholder".** The real file was never downloaded. Run `git lfs pull` in the game's folder.
+
+**A model is white.** Its textures were not found, or its material uses a shader with its own names for them. Look for **missing texture** in Problems.
 
 **A model faces the wrong way.** Set `facing` for it in [Adding Games](Adding-Games#every-setting-for-a-game).
 

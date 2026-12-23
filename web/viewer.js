@@ -5,11 +5,15 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { DDSLoader } from 'three/addons/loaders/DDSLoader.js';
+import { KTXLoader } from 'three/addons/loaders/KTXLoader.js';
+import { PVRLoader } from 'three/addons/loaders/PVRLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const fileUrl = (hash, ext) => `/files/${hash}.${ext}`;
 const SLOT = { color: ['map'], normal: ['normalMap'], rough: ['roughnessMap'], metal: ['metalnessMap'], 'metal/rough': ['roughnessMap', 'metalnessMap'], ao: ['aoMap'], emissive: ['emissiveMap'], opacity: ['alphaMap'], height: ['bumpMap'], 'clearcoat clearcoat': ['clearcoatMap'], 'sheen sheenColor': ['sheenColorMap'] };
+const PACKED = { ktx2: null, dds: DDSLoader, ktx: KTXLoader, pvr: PVRLoader }; // pictures only a graphics card can unpack
 const V = () => new THREE.Vector3();
 export const SHADES = ['material', 'clay', 'wireframe', 'normals', 'uv', 'parts'];
 
@@ -34,7 +38,7 @@ export class Viewer {
 
   async texture(hash, ext, colour, flip) {
     const k = `${hash}|${colour}|${flip}`; let p = this.textures.get(k);
-    if (!p) { p = (ext === 'ktx2' ? this.ktx.loadAsync(fileUrl(hash, ext)) : new THREE.TextureLoader().loadAsync(fileUrl(hash, ext))).then(t => { t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (ext !== 'ktx2') t.flipY = flip; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; }); this.textures.set(k, p); p.catch(() => this.textures.delete(k)); }
+    if (!p) { p = (ext === 'ktx2' ? this.ktx.loadAsync(fileUrl(hash, ext)) : PACKED[ext] ? new PACKED[ext]().loadAsync(fileUrl(hash, ext)) : new THREE.TextureLoader().loadAsync(fileUrl(hash, ext))).then(t => { if (t.isCubeTexture || Array.isArray(t.image)) throw new Error('This is a cube map, which has no flat picture'); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (!(ext in PACKED)) t.flipY = flip; else if (t.mipmaps?.length < 2) t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; }); this.textures.set(k, p); p.catch(() => this.textures.delete(k)); }
     return p;
   }
   /** A three.js material from Lexicon's description of one. */
@@ -53,8 +57,8 @@ export class Viewer {
     const turn = this.turn = (this.turn || 0) + 1, stale = () => turn !== this.turn; let root, clips = [], variants = null;
     if (view.kind === 'material') { root = await this.swatch(view); }
     else {
-      const manager = new THREE.LoadingManager(), uris = view.uris || {}, url = fileUrl(view.file.hash, view.file.ext);
-      manager.setURLModifier(u => { const rel = decodeURIComponent(u.replace(location.origin, '').replace(/^\/?(files\/)?/, '')), h = uris[rel]; return h ? fileUrl(h, rel.split('.').pop()) : u; });
+      const manager = new THREE.LoadingManager(), uris = view.uris || {}, byName = new Map(view.file.ext === 'fbx' ? Object.entries(uris).map(([k, v]) => [k.split('/').pop().toLowerCase(), v]) : []), url = fileUrl(view.file.hash, view.file.ext);
+      manager.setURLModifier(u => { const rel = decodeURIComponent(u.replace(location.origin, '').replace(/^\/?(files\/)?/, '')), h = uris[rel] || byName.get(rel.split(/[\\/]/).pop().toLowerCase()); return !h ? u : h.includes('.') ? `/files/${h}` : fileUrl(h, rel.split('.').pop()); }); manager.addHandler(/\.(tga|dds|bmp|psd|tiff?|exr|hdr)$/i, new THREE.TextureLoader(manager));
       if (view.file.ext === 'fbx') { root = await new FBXLoader(manager).loadAsync(url); clips = root.animations; }
       else if (view.file.ext === 'obj') root = await new OBJLoader(manager).loadAsync(url);
       else { const l = new GLTFLoader(manager); this.ktx.manager = manager; const k = new KTX2Loader(manager).setTranscoderPath('/lib/three/examples/jsm/libs/basis/').detectSupport(this.renderer); l.setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(this.draco); l.register(noEmptyTextures); const g = await l.loadAsync(url); root = g.scene; clips = g.animations; variants = g.userData?.gltfExtensions?.KHR_materials_variants?.variants?.map(v => v.name); this.parser = g.parser; k.dispose(); }
@@ -62,19 +66,22 @@ export class Viewer {
     if (stale()) return false;
     this.clear(); this.view = view; this.variants = variants; this.model = root; this.fbx = view.file && view.file.ext !== 'glb' && view.file.ext !== 'gltf';
     const strays = []; root.traverse(o => { if (o.isLight || o.isCamera) strays.push(o); }); for (const o of strays) o.removeFromParent();
+    { const empty = []; root.traverse(o => { if (o.geometry && !o.geometry.attributes.position) empty.push(o); }); for (const o of empty) o.removeFromParent(); } this.dots = 0; root.traverse(o => { if (o.isPoints) this.dots += o.geometry.attributes.position.count; });
     if (view.assembly) for (const [part, list] of Object.entries(view.assembly)) { const o = root.getObjectByName(part); if (!o) continue; const g = new THREE.Group(); g.name = part; for (const { at, turn: t } of list) { const c = o.clone(); c.position.set(...at); c.rotation.set(0, t, 0); g.add(c); } o.parent.add(g); o.removeFromParent(); }
     const looks = view.looks || {}, made = new Map(), jobs = [];
     root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const l = [].concat(o.material).map(m => { const n = m.name.replace(/\.vmat$/, ''), key = m.uuid; if (made.has(key)) return made.get(key); let out = m; const look = looks[n.split('.')[0]]; if (look) { out = new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, roughness: look.rough, metalness: look.metal ?? 0, clearcoat: look.coat || 0, clearcoatRoughness: 0.05 }); out.color.setRGB(...look.color); if (look.emissive) { out.emissive.setRGB(...look.emissive); out.emissiveIntensity = look.glow; } if (look.opacity) { out.transparent = true; out.opacity = look.opacity; out.depthWrite = false; } out.name = m.name; } made.set(key, out); return out; }); o.material = Array.isArray(o.material) ? l : l[0]; });
     this.holder.add(root); if (view.remap) await this.wear({ remap: view.remap }); await Promise.all(jobs); if (stale()) return false;
     if (clips?.length) { this.clips = clips; this.mixer = new THREE.AnimationMixer(root); this.play(0); this.mixer.setTime(0.01); }
     root.traverse(o => { if (o.isMesh) o.userData.own = o.material; });
-    this.parts = this.topLevel(); if (view.kind === 'blend') this.stages(); if (view.layout === 'kit') this.spread(true); if (view.skins?.length) await this.wear(view.skins[skin] || view.skins[0]); this.setShade(this.shade); this.ground(); this.frame(); return true;
+    this.parts = this.topLevel(); if (view.kind === 'blend') this.stages(); if (view.layout === 'kit') this.spread(true); if (view.skins?.length) await this.wear(view.skins[skin] || view.skins[0]); this.setShade(this.shade); this.ground(); this.dotSize(); this.frame(); return true;
   }
   async swatch(view) {
     const g = new THREE.Group(), geo = { sphere: () => new THREE.SphereGeometry(1, 96, 64), cube: () => new THREE.BoxGeometry(1.5, 1.5, 1.5, 1, 1, 1), plane: () => new THREE.PlaneGeometry(2, 2), knot: () => new THREE.TorusKnotGeometry(0.7, 0.26, 220, 40) }[this.shape || 'sphere'](), m = await this.material(view.material);
     if ((this.shape || 'sphere') === 'sphere') for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k] && this.repeat !== 1) { m[k] = m[k].clone(); m[k].repeat.set(this.repeat || 2, (this.repeat || 2) / 2); }
     m.side = THREE.DoubleSide; const o = new THREE.Mesh(geo, m); g.add(o); return g;
   }
+  /** Points have no size of their own, so they get one that fits how many there are. */
+  dotSize() { if (this.dots) this.model.traverse(o => { if (o.isPoints) { o.material.size = this.radius * Math.min(0.05, 2.2 / Math.sqrt(this.dots)); o.material.sizeAttenuation = true; } }); }
   /** A Blender scene often stands on a studio floor far bigger than the subject. It stays visible, but framing ignores it. */
   stages() { this.holder.updateMatrixWorld(true); const l = this.parts.map(p => ({ p, b: new THREE.Box3().setFromObject(p) })).filter(i => !i.b.isEmpty()); for (const i of l) { const s = i.b.getSize(V()), rest = new THREE.Box3(); for (const o of l) if (o !== i && !o.p.userData.stage) rest.union(o.b); if (rest.isEmpty()) continue; const r = rest.getSize(V()), wide = Math.max(s.x, s.y, s.z); if (Math.min(s.x, s.y, s.z) < wide * 0.02 && wide > Math.max(r.x, r.y, r.z) * 3) i.p.userData.stage = true; } }
   topLevel() { let r = this.model; while (r.children.length === 1 && !r.children[0].isMesh && r.children[0].children.length) r = r.children[0]; return [...r.children]; }
@@ -85,7 +92,7 @@ export class Viewer {
       for (const i of items) { if (x && x + i.s.x > wide) { x = 0; z += row + pad; row = 0; } const w = V().set(x - i.b.min.x, -i.b.min.y, z - i.b.min.z), k = i.p.parent.getWorldScale(V()), q = i.p.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); i.p.position.add(w.applyQuaternion(q).divide(k)); x += i.s.x + pad; row = Math.max(row, i.s.z); }
     } this.holder.updateMatrixWorld(true); this.touch();
   }
-  bounds() { const b = new THREE.Box3(); this.holder.updateMatrixWorld(true); const see = o => { if (!o.visible) return; if (o.isMesh) b.expandByObject(o); else for (const c of o.children) see(c); }; const go = o => { if (!o.visible || (o.userData.stage && this.only !== o.name)) return; if (o.isMesh) { const q = new THREE.Box3().setFromObject(o); if (!q.isEmpty()) b.union(q); } else for (const c of o.children) go(c); }; go(this.holder); if (b.isEmpty()) b.set(V().set(-1, -1, -1), V().set(1, 1, 1)); return b; }
+  bounds() { const b = new THREE.Box3(); this.holder.updateMatrixWorld(true); const see = o => { if (!o.visible) return; if (o.isMesh) b.expandByObject(o); else for (const c of o.children) see(c); }; const go = o => { if (!o.visible || (o.userData.stage && this.only !== o.name)) return; if (o.isMesh || o.isPoints || o.isLine) { const q = o.isPoints ? middle(o) : new THREE.Box3().setFromObject(o); if (!q.isEmpty()) b.union(q); } else for (const c of o.children) go(c); }; go(this.holder); if (b.isEmpty()) b.set(V().set(-1, -1, -1), V().set(1, 1, 1)); return b; }
   ground() {
     const r = this.holder.rotation.y; this.holder.rotation.y = 0; this.holder.position.set(0, 0, 0); const b = this.bounds(), c = b.getCenter(V()), s = b.getSize(V()); this.radius = Math.max(s.length() / 2, 1e-4); this.size3 = s; this.height = s.y;
     this.pivot(c, b.min.y); this.holder.rotation.y = r; const R = this.radius; this.floor.scale.setScalar(R * 14); this.floor.visible = this.view.kind !== 'material' || true; this.floor.position.y = -0.001 * R; this.sun.position.set(R * 1.3, R * 2.6, R * 1.5); const k = this.sun.shadow.camera; k.left = k.bottom = -R * 1.6; k.right = k.top = R * 1.6; k.near = R * 0.1; k.far = R * 7; k.updateProjectionMatrix();
@@ -128,4 +135,6 @@ function noEmptyTextures(parser) {
   const clean = o => { for (const [k, v] of Object.entries(o || {})) if (v && typeof v === 'object') { if (/Texture$/.test(k) && empty.has(v.index)) delete o[k]; else clean(v); } }; if (empty.size) j.materials?.forEach(clean);
   return { name: 'LEXICON_no_empty_textures' };
 }
+/** Scans have stray points far away. The box holds all but the outermost ones. */
+function middle(o) { const p = o.geometry.attributes.position, n = p.count, step = Math.max(1, n / 20000 | 0), b = new THREE.Box3(), v = V(), l = [[], [], []]; for (let i = 0; i < n; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); l[0].push(v.x); l[1].push(v.y); l[2].push(v.z); } l.forEach((a, k) => { a.sort((x, y) => x - y); const c = 'xyz'[k], e = n > 5000 ? a.length * 0.02 | 0 : 0; b.min[c] = a[e]; b.max[c] = a[a.length - 1 - e]; }); return b; }
 let board; function checker() { if (board) return board; const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = `hsl(${(x * 8 + y) * 5.6} 45% ${(x + y) % 2 ? 72 : 42}%)`; g.fillRect(x * 64, y * 64, 64, 64); g.fillStyle = '#fff'; g.font = '600 20px sans-serif'; g.fillText('ABCDEFGH'[x] + (y + 1), x * 64 + 18, y * 64 + 39); } board = new THREE.CanvasTexture(c); board.colorSpace = THREE.SRGBColorSpace; board.wrapS = board.wrapT = THREE.RepeatWrapping; return board; }

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { HOSTED, ROOT, VERSION, config } from './config.js';
+import { APP, HOSTED, ROOT, VERSION, config } from './config.js';
 import { event, getState, setState } from './db.js';
 
 /** Asks GitHub which release is newest. Nothing about this computer or library is sent, and nothing is installed. */
@@ -9,7 +9,7 @@ const FEED = process.env.LEXICON_UPDATES_URL || (REPO && `https://api.github.com
 export const automatic = () => !/^(off|0|false|no)$/i.test(process.env.LEXICON_UPDATES || '') && config().updates !== false;
 /** Whether version a comes after b. A pre-release such as 1.2.0-beta comes before 1.2.0. */
 export function newer(a, b) { const p = v => { const m = String(v).trim().match(/^v?(\d+)\.(\d+)(?:\.(\d+))?(-[\w.-]+)?/); return m && [+m[1], +m[2], +(m[3] || 0), m[4] ? 0 : 1]; }, x = p(a), y = p(b); if (!x || !y) return false; for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; }
-const steps = () => HOSTED ? ['Redeploy this Lexicon from the new release. The library on its volume is kept.'] : fs.existsSync(path.join(ROOT, '.git')) ? ['Close Lexicon', 'git pull', 'npm install', 'Open Lexicon again'] : ['Close Lexicon', 'Download the new release and copy it over this folder. Keep your config.json, adapters and data', 'npm install', 'Open Lexicon again'];
+const steps = () => HOSTED ? ['Redeploy this Lexicon from the new release. The library on its volume is kept.'] : APP ? ['Close Lexicon', `Run the install command from https://github.com/${REPO}#install again. Your library is kept`, 'Open Lexicon again'] : fs.existsSync(path.join(ROOT, '.git')) ? ['Close Lexicon', 'git pull', 'npm install', 'Open Lexicon again'] : ['Close Lexicon', 'Download the new release and copy it over this folder. Keep your config.json, adapters and data', 'npm install', 'Open Lexicon again'];
 export function status() { const s = getState('updates') || {}, available = newer(s.latest, VERSION); return { current: VERSION, latest: s.latest || null, available, checked: s.checked || null, automatic: automatic(), ...(s.error ? { problem: s.error } : {}), ...(s.note ? { note: s.note } : {}), ...(available ? { released: s.released, url: s.url, changes: s.changes, steps: steps() } : {}) }; }
 let running;
 export function check() {

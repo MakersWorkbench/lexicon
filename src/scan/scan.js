@@ -5,8 +5,12 @@ import sharp from 'sharp';
 import { CONFIG_FILE, config, glob, inside, norm, slash } from '../core/config.js';
 import { all, event, get, run, setState, tx } from '../core/db.js';
 import { imageSize, mapOf, readGlb, readTmat, readVmat, readVmdl } from './formats.js';
-import { blobPath, hashFile, has, putBuffer, putFile, sha } from '../core/store.js';
-import { codeIndex } from './usage.js';
+import { hashFile, has, putBuffer, putFile, sha } from '../core/store.js';
+import { codeIndex, idRefs } from './usage.js';
+import { ALWAYS, GPU, KINDS, WEB, converted, extOf, isImage, madeByEngine, sniff } from './kinds.js';
+import { READER, fileSet, read } from './convert.js';
+import { Files } from './files.js';
+import { readMaterial } from './readers/scenes.js';
 import { fromGit, gitHistory, record, stamp } from '../core/versions.js';
 
 /** A game that keeps its finishes in code can describe them in adapters/<name>.js, beside config.json. It runs as part of Lexicon, so use only adapters you wrote or have read. */
@@ -14,23 +18,23 @@ async function adapterOf(p) { if (!p.adapter) return null; if (!/^[\w-]+$/.test(
 /** Skins described in config.json: which textures a model can wear. {name} is the model's file name and {folder} the folder it is in. */
 function ruleSkins(p, rel, files, title) {
   const out = [], seg = rel.split('/'), fill = { name: seg.at(-1).replace(/\.\w+$/, ''), folder: seg.at(-2) || '' }, plain = s => s.replace(/[{}*,]/g, '?');
-  for (const r of p.skins || []) { if (!glob(r.model).test(rel)) continue; const want = glob(r.textures.replace(/\{(name|folder)\}/g, (_, k) => plain(fill[k]))); for (const f of [...files.keys()].filter(f => want.test(f) && KIND[extOf(f)] === 'texture').sort()) { const stem = stemOf(f), blank = /\b(blank|template)\b/i.test(words(stem)), short = words(stem).toLowerCase().startsWith(words(title).toLowerCase() + ' ') ? words(stem).slice(words(title).length + 1) : stem; out.push({ name: pretty(short), source: blank ? 'blank' : 'sheet', maps: [{ material: r.material || '*', slot: r.slot || 'color', path: f }] }); } }
+  for (const r of p.skins || []) { if (!glob(r.model).test(rel)) continue; const want = glob(r.textures.replace(/\{(name|folder)\}/g, (_, k) => plain(fill[k]))); for (const f of [...files.keys()].filter(f => want.test(f) && KINDS.get(extOf(f))?.kind === 'texture').sort()) { const stem = stemOf(f), blank = /\b(blank|template)\b/i.test(words(stem)), short = words(stem).toLowerCase().startsWith(words(title).toLowerCase() + ' ') ? words(stem).slice(words(title).length + 1) : stem; out.push({ name: pretty(short), source: blank ? 'blank' : 'sheet', maps: [{ material: r.material || '*', slot: r.slot || 'color', path: f }] }); } }
   return out.sort((a, b) => (a.source === 'blank') - (b.source === 'blank'));
 }
 
-const KIND = { glb: 'model', gltf: 'model', fbx: 'model', obj: 'model', vmdl: 'model', blend: 'blend', vmat: 'material', tmat: 'material', sbs: 'graph', tcraft: 'graph', png: 'texture', jpg: 'texture', jpeg: 'texture', webp: 'texture', ktx2: 'texture', tga: 'texture', svg: 'texture' };
-const SKIPDIR = new Set(['node_modules', '.git', '.claude', '__pycache__', '.sbox', 'obj', 'bin', '.playwright-mcp', '.vscode']);
 const CATEGORY = [['vehicle', /\b(cars?|truck|vehicles?|jeep|sedan|suv|rally|roadster|heli|helicopter|jet|plane|boat|ship|bike|tanker|traffic|cart|tow)\b/], ['character', /\b(characters?|npcs?|players?|enem(y|ies)|hero|monsters?|mascot|explorer|animals?|horse|bee|shark)\b/], ['weapon', /\b(weapons?|guns?|rifle|pistol|sword|axe)\b/], ['arcade machine', /\barcade\b/], ['nature', /\b(nature|vegetation|foliage|trees?|fern|palm|grass|fir|rocks?|terrain|boulder|plants?)\b/], ['building', /\b(town|buildings?|houses?|hut|stall|ruins|garage|overpass|architecture)\b/], ['furniture', /\b(furniture|chair|table|sofa|bed|desk)\b/], ['prop', /\b(props?|crates?|barrels?)\b/], ['livery', /\bliver(y|ies)\b/], ['decal', /\bdecals?\b/], ['effect', /\b(fx|vfx|effects?|particles?)\b/], ['ui', /\b(ui|hud|icons?|branding|logo)\b/]];
 const LAZY = new Set(['car', 'model', 'scene', 'mesh', 'index', 'main', 'body', 'livery', 'wear', 'ao', 'source', 'livery-s', 'sheet']);
 const words = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim();
 export const pretty = s => { const w = words(s); return w === w.toUpperCase() && w.length > 4 ? w : w.charAt(0).toUpperCase() + w.slice(1); };
 const titleOf = rel => { const seg = rel.split('/'), stem = seg.at(-1).replace(/\.\w+$/, ''); return LAZY.has(stem.toLowerCase()) && seg.length > 1 ? `${pretty(seg.at(-2))} ${words(stem).toLowerCase()}` : pretty(stem); };
-const extOf = f => f.split('.').pop().toLowerCase(), stemOf = f => f.split('/').pop().replace(/\.\w+$/, '');
+const stemOf = f => f.split('/').pop().replace(/\.\w+$/, '');
 
+/** Every file that is not an engine's own or ignored. */
 function walk(root, dir, ignore, hit) {
-  let list; try { list = fs.readdirSync(path.join(root, dir), { withFileTypes: true }); } catch { return; }
-  for (const e of list) { const rel = dir ? `${dir}/${e.name}` : e.name; if (ignore.some(g => g.test(rel))) continue; if (e.isDirectory()) { if (!SKIPDIR.has(e.name)) walk(root, rel, ignore, hit); } else if (KIND[extOf(e.name)]) hit(rel); }
+  let list; try { list = fs.readdirSync(path.join(root, dir), { withFileTypes: true }); } catch { return; } const own = madeByEngine(list.map(e => e.name));
+  for (const e of list) { const rel = dir ? `${dir}/${e.name}` : e.name; if (ignore.some(g => g.test(rel))) continue; if (e.isDirectory()) { if (!ALWAYS.has(e.name) && !own.has(e.name)) walk(root, rel, ignore, hit); } else hit(rel); }
 }
+const plainKind = rel => { const k = KINDS.get(extOf(rel)); return k && !k.sniff; };
 /** Hash and details of a file, remembered until its size or date changes. */
 async function look(abs, details) {
   const s = await fs.promises.stat(abs), c = get('SELECT * FROM filecache WHERE path=?', abs); let hash, meta;
@@ -40,7 +44,20 @@ async function look(abs, details) {
   return { hash, meta, size: s.size, mtime: s.mtimeMs, born: s.birthtimeMs };
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); }
-const DETAIL = { model: async a => /\.(glb|gltf)$/i.test(a) ? readGlb(a) : /\.vmdl$/i.test(a) ? readVmdl(fs.readFileSync(a, 'utf8')) : {}, texture: async a => a.endsWith('.svg') ? { format: 'svg' } : imageSize(await fs.promises.readFile(a)), material: async a => a.endsWith('.tmat') ? readTmat(fs.readFileSync(a, 'utf8')) : readVmat(fs.readFileSync(a, 'utf8')) };
+const DETAIL = { model: async a => /\.(glb|vrm)$/i.test(a) ? readGlb(a) : /\.vmdl$/i.test(a) ? readVmdl(fs.readFileSync(a, 'utf8')) : {}, texture: async a => a.endsWith('.svg') ? { format: 'svg' } : imageSize(await fs.promises.readFile(a)), material: async a => a.endsWith('.tmat') ? readTmat(fs.readFileSync(a, 'utf8')) : /\.vmat$/i.test(a) ? readVmat(fs.readFileSync(a, 'utf8')) : readMaterial(a, fs.readFileSync(a)) || { other: true } };
+const keepMade = (hash, preview, error) => run('INSERT OR REPLACE INTO blends VALUES(?,NULL,?,?)', hash, preview, error || null);
+/** Pictures that browsers cannot open get a WebP copy, once for each version of the file. */
+const pictureOf = (set, rel) => async abs => { const h = await hashFile(abs); try { const o = await read('image', set, { rel, ext: extOf(rel) }); if (o.webp) keepMade(h, putBuffer(Buffer.from(o.webp))); return { width: o.width, height: o.height, format: extOf(rel), alpha: o.alpha, gpu: o.gpu }; } catch (e) { return { format: extOf(rel), error: e.message }; } };
+const UNREAL = { StaticMesh: 'model', SkeletalMesh: 'model', Texture2D: 'texture', TextureCube: 'texture', Material: 'material', MaterialInstanceConstant: 'material' };
+const unrealOf = (set, rel) => async abs => { const u = await read('uasset', set, { rel }), h = await hashFile(abs); if (u.picture) keepMade(h, putBuffer(Buffer.from(u.picture))); return { cls: u.cls, names: u.deps, engineVersion: u.engine, saved: !!u.picture }; };
+/** A model in a format of its own: turned into a GLB, and read again only when it or a file it uses has changed. */
+async function lookModel(set, find, root, rel) {
+  const abs = path.join(root, rel), f = await look(abs), same = ([d, [size, time]]) => { try { const s = fs.statSync(path.join(root, d)); return s.size === size && s.mtimeMs === time; } catch { return false; } }; let g = f.meta;
+  if (g?.cv !== READER || (g.preview && !has(g.preview)) || !Object.entries(g.deps || {}).every(same) || g.lost?.some(n => find.find(n, rel, { image: true }))) {
+    let o; try { o = await read('model', set, { rel }); } catch (e) { o = { error: e.message }; } g = o.error ? { error: o.error } : o.empty ? { skip: o.skip, listed: true } : { ...await readGlb(Buffer.from(o.glb)), preview: converted(rel) ? putBuffer(Buffer.from(o.glb)) : undefined };
+    if (extOf(rel) === 'fbx') delete g.error; Object.assign(g, { cv: READER, deps: o.deps, lost: o.missing, said: o.notes }); run('UPDATE filecache SET meta=? WHERE path=?', JSON.stringify(g), abs);
+  } return { ...f, meta: g };
+}
 
 /** Paint sheets come back 3:2 with the car's top seen from above; the car's map is cropped and holds the top mirrored. */
 async function bakeSheet(file, hash, { size: [sw, sh], top: [ox, oy, tw, th] }) {
@@ -54,12 +71,20 @@ async function bakeSheet(file, hash, { size: [sw, sh], top: [ox, oy, tw, th] }) 
 export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
   const root = p.root, t0 = Date.now(); if (!fs.existsSync(root)) throw new Error(`${p.name}: ${root} was not found`);
   const ignore = (p.ignore || []).map(glob), history = (p.history || []), inHistory = rel => history.some(h => rel === h || rel.startsWith(h + '/')), adapter = await adapterOf(p), own = Object.entries(p.categories || {}).map(([k, l]) => [k, new RegExp(`\\b(${l.map(w => w.toLowerCase().replace(/[^a-z0-9 ]/g, '')).join('|')})\\b`)]), categoryOf = s => { const t = words(s.replaceAll('/', ' ')).toLowerCase(); return [...own, ...CATEGORY].find(c => c[1].test(t))?.[0] || null; };
-  const files = new Map(), old = new Map(), shipped = new Map();
-  for (const s of p.sources?.length ? p.sources : ['']) walk(root, s, ignore, rel => { if (!inHistory(rel) && !(p.shipped || []).some(h => rel.startsWith(h + '/'))) files.set(rel, null); });
-  for (const h of history) walk(root, h, [], rel => old.set(rel, null));
-  for (const h of p.shipped || []) walk(root, h, [], rel => shipped.set(rel, null));
+  const files = new Map(), old = new Map(), shipped = new Map(), every = new Set(), what = new Map(), side = new Map();
+  for (const s of p.sources?.length ? p.sources : ['']) walk(root, s, ignore, rel => { if (inHistory(rel) || (p.shipped || []).some(h => rel.startsWith(h + '/')) || every.has(rel)) return; every.add(rel); const k = KINDS.get(extOf(rel)); if (!k) return; let w = k; if (k.sniff) try { w = sniff(path.join(root, rel)); } catch { w = null; } if (w) { what.set(rel, w); files.set(rel, null); } });
+  for (const h of history) walk(root, h, [], rel => { if (plainKind(rel)) old.set(rel, null); });
+  for (const h of p.shipped || []) walk(root, h, [], rel => { if (plainKind(rel)) shipped.set(rel, null); });
   say(`${p.name}: ${files.size} files, ${old.size} in old builds`);
-  await pool([...files.keys()], 6, async rel => { try { files.set(rel, await look(path.join(root, rel), DETAIL[KIND[extOf(rel)]])); } catch (e) { say(`  skipped ${rel}: ${e.message}`); files.delete(rel); } });
+  const setting = { root, files: [...every], base: p.assetRoot || '' }, set = fileSet(setting), find = new Files(setting);
+  await pool([...files.keys()], 6, async rel => { const abs = path.join(root, rel), x = extOf(rel), w = what.get(rel); try {
+    if (x === 'uasset') { const f = await look(abs, unrealOf(set, rel)), kind = UNREAL[f.meta.cls]; if (!kind) { files.delete(rel); side.set(rel, f); return; } what.set(rel, { kind, how: 'picture' }); files.set(rel, f); }
+    else if (w.kind === 'model' && (w.how === 'convert' || x === 'fbx')) { const f = await lookModel(set, find, root, rel); if (f.meta.skip) files.delete(rel); else files.set(rel, f); }
+    else if (w.how === 'list' && w.kind !== 'graph') files.set(rel, { ...await look(abs), meta: { listed: true } });
+    else { const f = await look(abs, w.kind === 'texture' && w.how === 'convert' ? pictureOf(set, rel) : DETAIL[w.kind]); if (f.meta?.other) files.delete(rel); else files.set(rel, f); }
+  } catch (e) { say(`  skipped ${rel}: ${e.message}`); files.delete(rel); } });
+  // files that models are made of but that are not assets themselves, such as .bin, .vvd and .mtl
+  const parts = new Set([...files.values()].flatMap(f => Object.keys(f?.meta?.deps || {}))); await pool([...parts].filter(d => !files.has(d) && !d.endsWith('.meta')), 6, async d => { try { side.set(d, await look(path.join(root, d))); } catch { /* gone again */ } }); const fileOf = rel => files.get(rel) || side.get(rel);
 
   const id = rel => `${p.id}:${rel}`, rows = new Map(), links = [], refs = [], copies = [], skins = [], manifests = new Map(), git = await gitHistory(root), code = codeIndex(p);
   const link = (a, b, rel, note = null) => a !== b && links.push([a, b, rel, note]);
@@ -69,7 +94,7 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
   const resolve = ref => { const r = slash(ref).replace(/^\/+/, ''); for (const base of [p.assetRoot, '', ...(p.sources || [])]) { const k = base ? `${base}/${r}` : r; if (files.has(k)) return k; } return null; };
 
   // ---- textures
-  const by = k => [...files].filter(([r]) => KIND[extOf(r)] === k);
+  const by = k => [...files].filter(([r]) => what.get(r)?.kind === k);
   for (const [rel, f] of by('texture')) { const m = mapOf(stemOf(rel)); put(rel, f, 'texture', { meta: { ...f.meta, slot: m?.slot }, category: categoryOf(rel) || (m ? 'map' : null) }); manifests.set(id(rel), [{ path: rel, hash: f.hash, size: f.size }]); }
   // ---- texture sets and the graphs they were made with
   const sets = new Map(); for (const [rel] of by('texture')) { const m = mapOf(stemOf(rel)); if (!m) continue; const k = `${path.posix.dirname(rel)}/${m.base}`; (sets.get(k) || sets.set(k, {}).get(k))[m.slot] ??= rel; }
@@ -85,19 +110,22 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
   for (const [k, maps] of sets) if (Object.keys(maps).length > 1) addSet(k, maps);
   for (const list of graphs.values()) for (const { rel, f } of list) if (!usedGraph.has(rel)) { put(rel, f, 'material', { category: 'graph only', meta: { graph: rel, maps: {} } }); manifests.set(id(rel), [{ path: rel, hash: f.hash, size: f.size }]); }
   for (const [rel, f] of by('material')) {
-    const maps = {}; for (const [s, ref] of Object.entries(f.meta.maps || {})) { const t = resolve(ref); if (t) maps[s] = id(t); }
-    const r = put(rel, f, 'material', { category: extOf(rel) === 'tmat' ? 'terrain' : 'engine material', meta: { ...f.meta, maps, missing: Object.values(f.meta.maps || {}).filter(x => !resolve(x) && !/^materials\/default/.test(x)) } }); for (const [s, t] of Object.entries(maps)) link(r.id, t, 'uses', s); manifests.set(r.id, [{ path: rel, hash: f.hash, size: f.size }]);
+    if (extOf(rel) === 'uasset') { put(rel, f, 'material', { category: 'engine material', meta: { ...f.meta, maps: {}, color: [1, 1, 1, 1] } }); manifests.set(id(rel), [{ path: rel, hash: f.hash, size: f.size }]); continue; }
+    const theirs = what.get(rel).how === 'convert'; if (f.meta.include) { const up = find.find(f.meta.include, rel), d = up && readMaterial(up, fs.readFileSync(path.join(root, up))); if (d) f.meta = { ...d, ...f.meta, maps: { ...d.maps, ...f.meta.maps } }; }
+    const maps = {}, find1 = ref => theirs ? find.map(ref, rel) : resolve(ref); for (const [s, ref] of Object.entries(f.meta.maps || {})) { const t = find1(ref); if (t && files.has(t)) maps[s] = id(t); }
+    const r = put(rel, f, 'material', { category: extOf(rel) === 'tmat' ? 'terrain' : 'engine material', meta: { ...f.meta, maps, missing: Object.values(f.meta.maps || {}).filter(x => typeof x === 'string' && !find1(x) && !/^materials\/default/.test(x)) } }); for (const [s, t] of Object.entries(maps)) link(r.id, t, 'uses', s); manifests.set(r.id, [{ path: rel, hash: f.hash, size: f.size }]); if (theirs && !authored.has(norm(stemOf(rel)))) authored.set(norm(stemOf(rel)), r.id);
   }
   // ---- models
   const models = by('model'), claimed = new Map();
   for (const [rel, f] of models) if (extOf(rel) === 'vmdl') for (const m of f.meta.meshes || []) { const t = resolve(m); if (t) claimed.set(t, rel); }
-  for (const [rel] of models) if (/\.(fbx|obj)$/i.test(rel) && !claimed.has(rel)) { const twin = models.find(([o]) => extOf(o) === 'glb' && norm(stemOf(o)) === norm(stemOf(rel)) && shared(o, rel) >= rel.split('/').length - 2); if (twin) claimed.set(rel, twin[0]); }
+  for (const [rel] of models) if (/\.(fbx|obj|dae|stl|usd[acz]?)$/i.test(rel) && !claimed.has(rel)) { const twin = models.find(([o]) => extOf(o) === 'glb' && norm(stemOf(o)) === norm(stemOf(rel)) && shared(o, rel) >= rel.split('/').length - 2); if (twin) claimed.set(rel, twin[0]); }
   const matId = (m, look, imgs) => { const c = look?.color || m.color, sig = sha(JSON.stringify([m.name, c.map(v => +v.toFixed(3)), look?.rough ?? m.rough, look?.metal ?? m.metal, imgs])).slice(0, 6); return `${p.id}:~material/${m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${sig}`; };
   const kits = (p.kits || []).map(glob);
   for (const [rel, f] of models) {
     if (claimed.has(rel)) continue;
     const g = f.meta || {}, extra = adapter?.model?.(rel) || {}, r = put(rel, f, 'model', { title: extra.title || titleOf(rel), category: extra.category || categoryOf(rel) }), man = [{ path: rel, hash: f.hash, size: f.size }], dir = path.posix.dirname(rel), uris = {}; manifests.set(r.id, man);
-    const m = r.meta = { format: extOf(rel), about: extra.about, assembly: extra.assembly, looks: extra.looks, layout: kits.some(k => k.test(rel)) ? 'kit' : 'assembled', formats: [...claimed].filter(([, o]) => o === rel).map(([x]) => x) };
+    const m = r.meta = { format: extOf(rel), about: extra.about || g.said?.join('. ') || (g.saved ? 'Shown as the small picture Unreal saved in the file' : undefined), error: g.error, listed: g.listed, engineClass: g.cls, engineVersion: g.engineVersion, assembly: extra.assembly, looks: extra.looks, layout: kits.some(k => k.test(rel)) ? 'kit' : 'assembled', formats: [...claimed].filter(([, o]) => o === rel).map(([x]) => x) };
+    for (const d of Object.keys(g.deps || {})) { const q = fileOf(d); if (!q || isImage(d)) continue; man.push({ path: d, hash: q.hash, size: q.size, role: 'part' }); if (files.has(d)) link(r.id, id(d), 'uses'); }
     for (const x of m.formats) { const q = files.get(x); man.push({ path: x, hash: q.hash, size: q.size, role: 'format' }); }
     if (extOf(rel) === 'vmdl') {
       m.mesh = (g.meshes || []).map(resolve).find(Boolean); m.only = g.only; m.engineScale = g.scale;
@@ -107,13 +135,13 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
       continue;
     }
     if (!g.materials) continue;
-    Object.assign(m, { tris: g.tris, verts: g.verts, draws: g.draws, nodes: g.nodes, dims: g.dims, generator: g.generator, extensions: g.extensions, animations: g.animations, joints: g.joints, variants: g.variants });
+    Object.assign(m, { tris: g.tris, verts: g.verts, draws: g.draws, nodes: g.nodes, dims: g.dims, generator: g.cls ? `Unreal Engine${g.engineVersion ? ' ' + g.engineVersion : ''}` : g.generator === 'Lexicon' ? undefined : g.generator, extensions: g.extensions, animations: g.animations, joints: g.joints, variants: g.variants });
     const img = g.images.map(im => {
       if (im.uri) { const t = path.posix.normalize(`${dir}/${im.uri}`), q = files.get(t); if (!q) return { missing: im.uri }; if (!man.some(x => x.path === t)) man.push({ path: t, hash: q.hash, size: q.size, uri: im.uri }); uris[im.uri] = q.hash; const row = rows.get(id(t)); if (/^[0-9a-f]{12,}$/.test(stemOf(t))) { row.title = pretty(im.name.replace(/\.\w+$/, '')); row.category = 'map'; row.meta.slot ??= mapOf(im.name)?.slot; } return { id: id(t), hash: q.hash, name: im.name }; }
       if (!im.hash) return { missing: im.name };
       const t = `${p.id}:~texture/${im.hash.slice(0, 16)}`; if (!rows.has(t)) rows.set(t, { id: t, kind: 'texture', name: im.name, title: pretty(im.name.replace(/\.(png|jpe?g|webp|ktx2)$/i, '')), path: null, ext: im.ext, size: im.size, hash: im.hash, created: r.created, created_src: `with ${r.title}`, modified: r.modified, category: 'inside a model', meta: { width: im.width, height: im.height, format: im.format, slot: mapOf(im.name)?.slot } }); return { id: t, hash: im.hash, name: im.name };
     });
-    m.missing = img.filter(x => x.missing).map(x => x.missing); m.uris = uris; m.textures = img.filter(x => x.id).length;
+    m.points = g.points; m.missing = [...new Set([...img.filter(x => x.missing).map(x => x.missing), ...(g.lost || [])])]; m.uris = uris; m.textures = img.filter(x => x.id).length;
     m.materials = g.materials.map(mt => {
       const l = extra.looks?.[mt.name.split('.')[0]], maps = Object.fromEntries(Object.entries(mt.maps).filter(([, i]) => img[i]?.id).map(([s, i]) => [s, img[i].id])), mid = matId(mt, l, Object.values(mt.maps).map(i => img[i]?.hash));
       if (!rows.has(mid)) { rows.set(mid, { id: mid, kind: 'material', name: mt.name, title: pretty(mt.name), path: null, ext: 'gltf', size: 0, hash: mid.split('-').at(-1), created: r.created, created_src: `with ${r.title}`, modified: r.modified, category: 'inside a model', meta: { color: l ? [...l.color, l.opacity ?? 1] : mt.color, metal: l?.metal ?? mt.metal, rough: l?.rough ?? mt.rough, coat: l?.coat, emissive: l?.emissive || (mt.emissive?.some(v => v) ? mt.emissive : undefined), glow: l?.glow ?? mt.glow, alpha: mt.alpha, twoSided: mt.twoSided, extensions: mt.extensions, maps, linear: true, from: { model: r.id, index: mt.index } } }); for (const [s, t] of Object.entries(maps)) link(mid, t, 'uses', s); }
@@ -153,6 +181,9 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
     if (r.kind === 'material' && r.meta.graph && r.meta.graph !== r.path) l = l.concat(code.find(r.meta.graph, 1)); if (p.engine === 'Roblox' && r.kind === 'model') { l = l.concat(code.word(stemOf(r.path))); if (roblox[stemOf(r.path)]) r.meta.robloxId = roblox[stemOf(r.path)]; }
     const seen = new Set(); for (const x of l) { const k = `${x.file}:${x.line}`; if (!seen.has(k)) { seen.add(k); refs.push([r.id, x.kind, x.how, x.file, x.line, x.text]); } }
   }
+  // Unreal files name each other by package
+  for (const [rel, f] of [...files, ...side]) if (f.meta?.names) for (const n of f.meta.names) { const t = find.find(`${n}.uasset`, rel); if (!t || t === rel || !files.has(t)) continue; if (files.has(rel)) link(id(rel), id(t), 'uses'); else refs.push([id(t), 'scene', 'by package name', rel, 1, `${stemOf(rel)} uses ${n}`]); }
+  for (const x of idRefs(root, every, find)) if (files.has(x.target) && rows.has(id(x.target))) refs.push([id(x.target), x.kind, x.how, x.file, x.line, x.text]);
   const parents = new Map(); for (const [a, b, rel] of links) if (rel !== 'source') (parents.get(b) || parents.set(b, []).get(b)).push(a);
   const direct = new Set(refs.filter(r => r[1] !== 'script').map(r => r[0])), memo = new Map();
   const uses = (x, trail = new Set()) => { if (memo.has(x)) return memo.get(x); if (direct.has(x)) return 'used'; if (trail.has(x)) return null; trail.add(x); const v = (parents.get(x) || []).some(q => uses(q, trail)) ? 'through' : null; memo.set(x, v); return v; };
@@ -178,19 +209,21 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
 
   // ---- store what is there now
   let kept = 0; const bad = new Set();
-  await pool([...new Set([...manifests.values()].flat().map(f => f.path))], 4, async rel => { const f = files.get(rel); if (!f) return; if (!has(f.hash)) { try { await putFile(path.join(root, rel), f.hash); kept++; } catch (e) { bad.add(rel); say(`  ${rel}: ${e.message}`); } } });
+  await pool([...new Set([...manifests.values()].flat().map(f => f.path))], 4, async rel => { const f = fileOf(rel); if (!f) return; if (!has(f.hash)) { try { await putFile(path.join(root, rel), f.hash); kept++; } catch (e) { bad.add(rel); say(`  ${rel}: ${e.message}`); } } });
 
   let fresh = 0; const changed = [], gone = all('SELECT id FROM assets WHERE project=? AND path IS NOT NULL', p.id).map(r => r.id).filter(x => !rows.has(x)), first = !get('SELECT 1 x FROM assets WHERE project=?', p.id);
   tx(() => {
     for (const t of ['assets', 'links', 'refs', 'copies', 'skins']) run(`DELETE FROM ${t} WHERE project=?`, p.id);
     for (const r of rows.values()) run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', r.id, p.id, r.kind, r.name, r.title, r.path, r.ext, r.size, r.hash, Math.round(r.created), r.created_src, Math.round(r.modified), r.category, r.usage, JSON.stringify(r.meta));
     for (const l of links) run('INSERT OR IGNORE INTO links VALUES(?,?,?,?,?)', p.id, ...l);
+    // what was made from each file, so that this version can be shown
+    for (const [aid, man] of manifests) { const g = files.get(man[0].path)?.meta; if (g?.cv === READER && converted(man[0].path)) keepMade(stamp(man), g.preview || null, g.error); }
     for (const r of refs) run('INSERT INTO refs VALUES(?,?,?,?,?,?,?)', p.id, ...r); for (const c of copies) run('INSERT INTO copies VALUES(?,?,?,?,?)', p.id, ...c);
     for (const [a, n, i, s, spec] of skins) run('INSERT INTO skins VALUES(?,?,?,?,?,?)', p.id, a, n, i, s, JSON.stringify(spec));
     for (const [aid, man] of manifests) {
       if (man.some(f => bad.has(f.path))) continue; const r = rows.get(aid), h = stamp(man), isNew = !get('SELECT 1 x FROM versions WHERE asset=? AND hash=?', aid, h), had = get('SELECT 1 x FROM versions WHERE asset=?', aid);
       const m = r.meta, stats = { tris: m.tris, verts: m.verts, draws: m.draws, materials: m.materials?.length, textures: m.textures, width: m.width, height: m.height };
-      fresh += record(aid, [...(past.get(aid) || []), { hash: h, files: man, date: Math.max(...man.map(f => files.get(f.path)?.mtime || 0)), source: 'saved', stats }]); if (isNew && had) changed.push(aid); run('UPDATE versions SET stats=? WHERE asset=? AND hash=?', JSON.stringify(stats), aid, h);
+      fresh += record(aid, [...(past.get(aid) || []), { hash: h, files: man, date: Math.max(...man.map(f => fileOf(f.path)?.mtime || 0)), source: 'saved', stats }]); if (isNew && had) changed.push(aid); run('UPDATE versions SET stats=? WHERE asset=? AND hash=?', JSON.stringify(stats), aid, h);
     }
   });
   const out = { project: p.id, assets: rows.size, versions: fresh, changed: changed.length, removed: gone.length, seconds: +((Date.now() - t0) / 1000).toFixed(1) };

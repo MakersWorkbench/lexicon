@@ -1,5 +1,7 @@
 Lexicon was made for AI agents as much as for people. Through [MCP](https://modelcontextprotocol.io), an agent can search your library, look at pictures of your assets, check where they are used, tag them, and store versions of its own work.
 
+No Lexicon yet? An agent can [install it for you](Getting-Started#let-an-ai-agent-install-it).
+
 ## Connect Claude Code
 
 **In every project:** run `lexicon connect`. It prints a `claude mcp add` command with the right path. Run that command.

@@ -6,6 +6,7 @@ import { all, get, run } from '../core/db.js';
 import { HOSTED } from '../core/config.js';
 import { ensure, putBuffer, sha } from '../core/store.js';
 import { need, rows, viewOf } from '../core/library.js';
+import { WEB } from '../scan/kinds.js';
 
 const LOOK = 6; // raise when the renderer's look changes, so pictures are made again
 let browser, server, opening, idle, busy = 0; const lanes = [{ line: Promise.resolve(), count: 0 }, { line: Promise.resolve(), count: 0 }]; // heavy models in one, quick swatches in the other
@@ -30,7 +31,7 @@ export function draw(view, opts) {
 }
 const un = d => Buffer.from(d.split(',')[1], 'base64');
 
-function keyOf(r) { const v = r.kind === 'texture' ? r.hash : viewOf(r); return v && sha(JSON.stringify([LOOK, v])); }
+function keyOf(r) { if (r.kind === 'texture' && (WEB.has(r.ext) || r.ext === 'ktx2')) return sha(JSON.stringify([LOOK, r.hash])); const v = viewOf(r); if (v?.kind === 'texture') return sha(JSON.stringify([LOOK, v.file.hash])); return v && sha(JSON.stringify([LOOK, v])); }
 /** Assets whose picture is missing or out of date. */
 export function pendingPictures(pid) {
   const have = new Map(all('SELECT asset,key FROM thumbs').map(t => [t.asset, t.key])), out = []; for (const r of rows().values()) { if (pid && r.project !== pid) continue; let k; try { k = keyOf(r); } catch { continue; } if (k && have.get(r.id) !== k) out.push([r, k]); }
@@ -39,23 +40,23 @@ export function pendingPictures(pid) {
 async function picture(r, key) {
   const save = o => run('INSERT OR REPLACE INTO thumbs VALUES(?,?,?,?,?,?,?,?)', r.id, key, o.still || null, o.turn || null, o.large || null, o.skins ? JSON.stringify(o.skins) : null, o.info ? JSON.stringify(o.info) : null, o.error || null);
   try {
-    if (r.kind === 'texture' && r.ext !== 'ktx2') { const f = await ensure(r.hash); if (r.ext === 'tga') throw new Error('TGA pictures cannot be previewed'); return save({ still: putBuffer(await sharp(f, { limitInputPixels: false, density: 144 }).resize(384, 384, { fit: 'inside', withoutEnlargement: r.ext !== 'svg' }).webp({ quality: 84 }).toBuffer()) }); }
-    const o = await draw(viewOf(r)); if (o.large) return save({ large: putBuffer(un(o.large)), still: putBuffer(await sharp(un(o.large)).resize(384, 384, { fit: 'inside' }).webp({ quality: 84 }).toBuffer()), info: o.info });
+    const flat = viewOf(r); if (flat.kind === 'texture' && WEB.has(flat.file.ext)) { const f = await ensure(flat.file.hash); return save({ still: putBuffer(await sharp(f, { limitInputPixels: false, density: 144 }).resize(384, 384, { fit: 'inside', withoutEnlargement: r.ext !== 'svg' }).webp({ quality: 84 }).toBuffer()) }); }
+    const o = await draw(flat); if (o.large) return save({ large: putBuffer(un(o.large)), still: putBuffer(await sharp(un(o.large)).resize(384, 384, { fit: 'inside' }).webp({ quality: 84 }).toBuffer()), info: o.info });
     save({ still: putBuffer(un(o.still)), turn: o.turn && putBuffer(un(o.turn)), skins: o.skins?.map(s => putBuffer(un(s))), info: o.info });
   } catch (e) { save({ error: e.message.slice(0, 300) }); }
 }
 let working = null;
 export function pictures({ project, say = () => {} } = {}) {
   if (HOSTED) return Promise.resolve(0); if (working) return working;
-  return working = (async () => { const l = pendingPictures(project); let i = 0, done = 0; const flat = l.filter(([r]) => r.kind === 'texture' && r.ext !== 'ktx2'), deep = l.filter(x => !flat.includes(x)); const step = async ([r, k]) => { await picture(r, k); if (++done % 100 === 0 || done === l.length) say(`${done} of ${l.length} pictures`); };
+  return working = (async () => { const l = pendingPictures(project); let i = 0, done = 0; const flat = l.filter(([r]) => { const v = viewOf(r); return v?.kind === 'texture' && WEB.has(v.file.ext); }), deep = l.filter(x => !flat.includes(x)); const step = async ([r, k]) => { await picture(r, k); if (++done % 100 === 0 || done === l.length) say(`${done} of ${l.length} pictures`); };
     await Promise.all([...[deep.filter(([r]) => ['model', 'blend'].includes(r.kind)), deep.filter(([r]) => ['material', 'texture'].includes(r.kind))].map(async q => { for (const x of q) await step(x); }), ...Array.from({ length: 4 }, async () => { while (i < flat.length) await step(flat[i++]); })]); return l.length; })().finally(() => { working = null; });
 }
 
 const ANGLES = { default: {}, front: { yaw: 0, pitch: 5 }, back: { yaw: 180, pitch: 5 }, left: { yaw: -90, pitch: 5 }, right: { yaw: 90, pitch: 5 }, top: { yaw: 0, pitch: 89 }, low: { yaw: -35, pitch: 2 } };
 /** Pictures for an agent to look at: any skin, version, part, shading and angle. */
 export async function look(ref, { angles = ['default'], skin, version, part, shading, size = 640, layout } = {}) {
-  const r = need(ref), view = viewOf(r, version); if (!view) throw new Error(r.kind === 'blend' ? 'This Blender file has no preview yet' : 'There is nothing to draw for this one');
-  if (r.kind === 'texture' || HOSTED) { const h = version && r.kind === 'texture' ? view.file.hash : r.large || (r.kind === 'texture' && r.ext !== 'ktx2' ? r.hash : r.still || r.thumb); if (!h) throw new Error('No picture has been made of this yet'); const b = await sharp(await ensure(h), { limitInputPixels: false }).resize(size, size, { fit: 'inside' }).webp().toBuffer(); return [{ angle: 'flat', data: b }]; }
+  const r = need(ref); if (version && !HOSTED) await (await import('../scan/old.js')).prepare(r, version); const view = viewOf(r, version); if (!view) throw new Error(r.kind === 'blend' ? 'This Blender file has no preview yet' : 'There is nothing to draw for this one');
+  if (view.kind === 'texture' || HOSTED) { const h = view.kind === 'texture' && WEB.has(view.file.ext) ? view.file.hash : r.large || r.still || r.thumb; if (!h) throw new Error('No picture has been made of this yet'); const b = await sharp(await ensure(h), { limitInputPixels: false }).resize(size, size, { fit: 'inside' }).webp().toBuffer(); return [{ angle: 'flat', data: b }]; }
   let s = 0; if (skin != null && view.skins) { s = typeof skin === 'number' || /^\d+$/.test(skin) ? +skin : view.skins.findIndex(x => x.name.toLowerCase() === String(skin).toLowerCase()); if (!view.skins[s]) throw new Error(`No skin "${skin}". It has: ${view.skins.map((x, i) => `${i} ${x.name}`).join(', ')}`); }
   if (part && r.meta.parts && !r.meta.parts.some(p => p.name === part)) throw new Error(`No part "${part}". Some it has: ${r.meta.parts.slice(0, 20).map(p => p.name).join(', ')}`);
   const o = await draw(view, { skin: s, part, shade: shading, layout, size, shots: angles.map(a => typeof a === 'string' ? ANGLES[a] || {} : a) }); return Promise.all(o.shots.map(async (d, i) => ({ angle: typeof angles[i] === 'string' ? angles[i] : 'custom', data: await sharp(un(d)).flatten({ background: '#8b8f94' }).webp({ quality: 86 }).toBuffer() })));

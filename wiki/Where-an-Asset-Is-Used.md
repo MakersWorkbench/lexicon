@@ -14,7 +14,13 @@ The **Used in** tab answers one question: what would notice if this changed?
 
 It reads your code and data files and looks for the asset's path and file name, including names built from a folder and a file, and names that are imported. It also follows what is inside models: which materials they have and which textures those use.
 
-It reads JavaScript, TypeScript, C#, Lua, GDScript, Razor, CSS, HTML, Python, JSON, TOML, and scene and material files.
+It reads JavaScript, TypeScript, C#, C++, Rust, Java, Kotlin, Go, Haxe, Lua, GDScript, GameMaker and Python code, web pages and styles, and data such as JSON, XML, YAML, TOML and RON. It also reads the scenes and materials of the engines in [File Formats](File-Formats).
+
+Some engines do not write file names in their scenes. Lexicon knows how each one does it:
+
+- **Unity and Cocos Creator** use an id. Lexicon finds the asset with that id through its `.meta` file, so keep those files beside your assets.
+- **Godot** writes `res://` paths, and ids that it also saves in `.import` and `.uid` files.
+- **Unreal** writes package names such as `/Game/Props/Barrel`. Lexicon reads which packages each `.uasset` uses, but not levels (`.umap`) or Blueprints that build a name as they run.
 
 ## What it cannot know
 

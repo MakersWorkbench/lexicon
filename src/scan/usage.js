@@ -2,17 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { slash } from '../core/config.js';
 import { redact } from '../core/secrets.js';
+import { ALWAYS, KINDS, madeByEngine } from './kinds.js';
 
-const CODE = /\.(m?[jt]sx?|cjs|cs|luau?|gd|razor|s?css|html|py|json|scene|prefab|vmdl|vmat|tmat|toml|sbproj)$/i;
+const CODE = /\.(m?[jt]sx?|cjs|cs|luau?|gd|razor|s?css|html|py|json|scene|prefab|vmdl|vmat|tmat|toml|sbproj|tscn|tres|cpp|cc|cxx|hpp|hh|h|rs|java|kt|go|hx|gml|yy|ron|xml|ya?ml|ini|vue|svelte|collection|script|gui|model|material|vmt|qc|vmf|sdscene|sdprefab|sdm3d|j3m|urdf|gdshader)$/i;
 const SKIP = /(^|\/)(node_modules|\.git|\.claude|dist[^/]*|__pycache__|obj|bin|\.sbox|tests?|docs|worktrees)(\/|$)/i;
-const EXT = 'glb|gltf|fbx|obj|blend|vmdl|vmat|tmat|png|jpe?g|webp|ktx2|tga|svg|sbs|tcraft';
+const EXT = [...KINDS.keys()].filter(x => !['json', 'asset', 'model', 'skin', 'off', 'mat', 'ac', 'x'].includes(x)).sort((a, b) => b.length - a.length).join('|');
 
 /** Reads a project's code once and answers "where is this asset mentioned?". */
 export function codeIndex(p) {
   const files = [], root = p.root;
   const walk = rel => {
     const abs = path.join(root, rel); let s; try { s = fs.statSync(abs); } catch { return; }
-    if (s.isDirectory()) { if (rel && SKIP.test(rel + '/')) return; for (const e of fs.readdirSync(abs)) walk(rel ? `${rel}/${e}` : e); }
+    if (s.isDirectory()) { if (rel && SKIP.test(rel + '/')) return; const l = fs.readdirSync(abs), own = madeByEngine(l); for (const e of l) if (!own.has(e) && !ALWAYS.has(e)) walk(rel ? `${rel}/${e}` : e); }
     else if (CODE.test(rel) && s.size < 1.5e6 && !/\.gen\.|(^|[\/.])(secrets?|credentials?)\.|package-lock|manifest\.json$|sourcemap/.test(rel)) files.push({ rel: slash(rel), abs });
   };
   for (const c of p.code || ['']) walk(c);
@@ -24,7 +25,7 @@ export function codeIndex(p) {
       const line = lines[i]; if (line.length > 40000) continue; const at = { file: f.rel, line: i + 1, script, raw: line };
       for (const m of line.matchAll(new RegExp(`(["'\`(])([^"'\`()]*?[^"'\`()/]\\.(?:${EXT}))(?![a-z0-9])`, 'gi'))) {
         const ref = m[2]; if (ref.includes('${') || /[{%]/.test(ref)) { const ext = ref.split('.').pop().toLowerCase(); (loaders[ext] ??= []).push(at); }
-        else { const base = ref.split('/').pop().toLowerCase(); add(names, base, { ...at, ref: slash(ref).replace(/^(\.\.?\/)+|^\//g, '') }); }
+        else { const base = ref.split('/').pop().toLowerCase(); add(names, base, { ...at, ref: slash(ref).replace(/^\w+:\/+/, '').replace(/^(\.\.?\/)+|^\//g, '') }); }
       }
       for (const m of line.matchAll(/[\w-]+\.(?:glb|vmdl|vmat|blend)\b/gi)) { const b = m[0].toLowerCase(); if (!names.get(b)?.some(x => x.file === f.rel && x.line === i + 1)) add(names, b, { ...at, ref: m[0], loose: true }); }
       for (const m of line.matchAll(/["'`]([\w][\w ./-]{0,70})["'`]/g)) add(quoted, m[1].toLowerCase(), at);
@@ -34,7 +35,7 @@ export function codeIndex(p) {
     }
   }
   const clip = a => { const t = redact(a.raw.trim()); return t.length > 200 ? t.slice(0, 200) + '…' : t; };
-  const kindOf = a => a.script || /(^|\/)(tools|scripts)\//.test(a.file) ? 'script' : /\.(scene|prefab)$/.test(a.file) ? 'scene' : /\.(vmdl|vmat|tmat|json)$/.test(a.file) ? 'data' : 'code';
+  const kindOf = a => a.script || /(^|\/)(tools|scripts)\//.test(a.file) ? 'script' : /\.(scene|prefab|tscn|collection|vmf|sdscene|sdprefab)$/.test(a.file) ? 'scene' : /\.(vmdl|vmat|tmat|json|tres|vmt|qc|ya?ml|xml|model|material|sdm3d|ini)$/.test(a.file) ? 'data' : 'code';
   const near = (ext, a) => (loaders[ext] || []).some(l => !l.script && (l.file === a.file || imports.get(l.file)?.has(path.basename(a.file).replace(/\.\w+$/, '').toLowerCase())));
 
   return {
@@ -56,4 +57,14 @@ export function codeIndex(p) {
     word(name) { return (words.get(name) || []).slice(0, 40).map(a => ({ kind: 'code', how: 'by instance name', file: a.file, line: a.line, text: clip(a) })); },
     quote(s) { return (quoted.get(s.toLowerCase()) || []).filter(a => !a.script); },
   };
+}
+
+/** Unity and Cocos scenes name files by an id. Each file counts once for each asset it uses. */
+export function* idRefs(root, every, find) {
+  const unity = /\.(unity|prefab|asset|mat|controller|overrideController|playable|spriteatlas|terrainlayer)$/i, cocos = /\.(scene|prefab|fire|mtl)$/i;
+  for (const f of every) {
+    if (!unity.test(f) && !cocos.test(f)) continue; const abs = path.join(root, f); let t; try { if (fs.statSync(abs).size > 40e6) continue; t = fs.readFileSync(abs, 'utf8'); } catch { continue; } const yaml = t.startsWith('%YAML'); if (!yaml && !t.includes('"__uuid__"')) continue;
+    const seen = new Set(), kind = /\.(unity|scene|prefab|fire)$/i.test(f) ? 'scene' : 'data'; let line = 1, at = 0;
+    for (const m of t.matchAll(yaml ? /guid: ([\da-f]{32})/g : /"__uuid__": *"([\w-]+)/g)) { if (seen.has(m[1])) continue; seen.add(m[1]); const target = find.guid(m[1]); if (!target || target === f) continue; for (; at < m.index; at++) if (t.charCodeAt(at) === 10) line++; const s = t.slice(t.lastIndexOf('\n', m.index) + 1, m.index + 60).split('\n')[0].trim(); yield { target, kind, how: 'by its id', file: f, line, text: s.slice(0, 200) }; }
+  }
 }

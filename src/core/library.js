@@ -6,6 +6,7 @@ import { config, glob, project } from './config.js';
 import { ensure } from './store.js';
 import { list as versionsOf, pick } from './versions.js';
 import { autoTags, match } from './search.js';
+import { GPU, WEB, converted } from '../scan/kinds.js';
 
 let memo, memoKey;
 /** Every asset, joined with what people and agents have said about it. Held in memory until any process writes to the library. */
@@ -22,7 +23,7 @@ export function rows() {
   }
   memo = out; memoKey = key; return out;
 }
-export const brief = r => ({ id: r.id, title: r.title, kind: r.kind, project: r.project, category: r.category, path: r.path, ext: r.ext, size: r.size, hash: r.hash, usage: r.usage, status: r.status, favorite: r.favorite, tags: r.tags, collections: r.collections, created: r.created, modified: r.modified, versions: r.versions, skins: r.skins, tris: r.meta.tris, width: r.meta.width, height: r.meta.height, slot: r.meta.slot, thumb: r.thumb, turn: r.turn });
+export const brief = r => ({ id: r.id, title: r.title, kind: r.kind, project: r.project, category: r.category, path: r.path, ext: r.ext, size: r.size, hash: r.hash, usage: r.usage, status: r.status, favorite: r.favorite, tags: r.tags, collections: r.collections, created: r.created, modified: r.modified, versions: r.versions, skins: r.skins, tris: r.meta.tris, width: r.meta.width, height: r.meta.height, slot: r.meta.slot, listed: r.meta.listed, thumb: r.thumb, turn: r.turn });
 
 /** Finds one asset by id, or by a title, file name or path that only fits one. */
 export function need(ref) {
@@ -52,27 +53,33 @@ export function search({ query = '', kind, project: pid, category, usage, status
 
 export const collections = () => all('SELECT * FROM collections WHERE coalesce(deleted,0)=0 ORDER BY name').map(c => ({ id: c.id, name: c.name, about: c.about, items: JSON.parse(c.items || '[]'), updated: c.updated }));
 const tiny = r => r && { id: r.id, title: r.title, kind: r.kind, thumb: r.thumb, category: r.category, project: r.project, path: r.path, size: r.size };
-const texRef = id => { const t = rows().get(id); return t ? { id, hash: t.hash, ext: t.ext, title: t.title } : null; };
+/** What Lexicon made from a file that browsers cannot open: a GLB for a model, a WebP for a picture. */
+const made = h => get('SELECT preview FROM blends WHERE hash=?', h)?.preview;
+/** The copy of a picture that a browser can show. */
+const shown = (hash, ext) => { if (WEB.has(ext) || ext === 'ktx2') return { hash, ext }; const p = made(hash); return p ? { hash: p, ext: 'webp' } : { hash, ext }; };
+const texRef = id => { const t = rows().get(id); return t ? { id, ...shown(t.hash, t.ext), title: t.title } : null; };
 const matView = r => ({ color: r.meta.color, metal: r.meta.metal, rough: r.meta.rough, coat: r.meta.coat, emissive: r.meta.emissive, glow: r.meta.glow, alpha: r.meta.alpha, twoSided: r.meta.twoSided, linear: r.meta.linear, tint: r.meta.tint, maps: Object.fromEntries(Object.entries(r.meta.maps || {}).map(([s, t]) => [s, texRef(t)]).filter(x => x[1])) });
 const extOf = f => f.split('.').pop().toLowerCase();
 
 export function skinsOf(r) {
   const l = all('SELECT name,source,spec FROM skins WHERE asset=? ORDER BY ord', r.id).concat(all("SELECT name,'added' source,spec FROM own_skins WHERE asset=? ORDER BY name", r.id));
-  return l.map((s, i) => { const spec = JSON.parse(s.spec), out = { name: s.name, source: s.source, thumb: r.skinThumbs[i] || null }; if (spec.variant) out.variant = spec.variant; if (spec.maps) out.maps = spec.maps.map(m => ({ ...m, ext: m.asset ? rows().get(m.asset)?.ext : 'webp', hash: m.asset ? rows().get(m.asset)?.hash : m.hash, asset: m.asset || (m.path && `${r.project}:${m.path}`) })).filter(m => m.hash); if (spec.remap) out.remap = Object.fromEntries(Object.entries(spec.remap).map(([k, v]) => [k, matView(rows().get(`${r.project}:${v}`) || { meta: {} })])); return out; });
+  return l.map((s, i) => { const spec = JSON.parse(s.spec), out = { name: s.name, source: s.source, thumb: r.skinThumbs[i] || null }; if (spec.variant) out.variant = spec.variant; if (spec.maps) out.maps = spec.maps.map(m => ({ ...m, ...(m.asset ? rows().get(m.asset) && shown(rows().get(m.asset).hash, rows().get(m.asset).ext) || { hash: null } : m.path && made(m.hash) ? { hash: made(m.hash), ext: 'webp' } : { ext: 'webp', hash: m.hash }), asset: m.asset || (m.path && `${r.project}:${m.path}`) })).filter(m => m.hash); if (spec.remap) out.remap = Object.fromEntries(Object.entries(spec.remap).map(([k, v]) => [k, matView(rows().get(`${r.project}:${v}`) || { meta: {} })])); return out; });
 }
 /** Everything the 3D viewer needs to draw an asset, now or at an earlier version. */
 export function viewOf(r, n) { const v = drawing(r, n), f = v && r.path && Object.entries(project(r.project)?.facing || {}).find(([g]) => glob(g).test(r.path)); if (f) v.facing = f[1]; return v; }
 function drawing(r, n) {
   const v = n ? pick(r.id, n) : null, files = v?.files;
-  if (r.kind === 'texture') return { kind: 'texture', file: files ? { hash: files[0].hash, ext: extOf(files[0].path), name: r.name } : { hash: r.hash, ext: r.ext, name: r.name }, large: v ? null : r.large };
-  if (r.kind === 'material') { const m = matView(r); if (files) for (const [s, t] of Object.entries(m.maps)) { const f = files.find(x => t.id.endsWith(':' + x.path)); if (f) m.maps[s] = { ...t, hash: f.hash }; } return r.category === 'graph only' ? null : { kind: 'material', material: m }; }
+  if (r.ext === 'uasset') { const p = made(files ? files[0].hash : r.hash); return p ? { kind: 'texture', saved: true, file: { hash: p, ext: 'webp', name: r.name } } : null; }
+  if (r.kind === 'texture') { const x = extOf(files?.[0].path || `.${r.ext}`), f = shown(files ? files[0].hash : r.hash, x); return WEB.has(f.ext) || GPU.has(x) || r.meta.gpu ? { kind: 'texture', file: { ...f, name: r.name }, large: v ? null : r.large } : null; }
+  if (r.kind === 'material') { const m = matView(r); if (files) for (const [s, t] of Object.entries(m.maps)) { const f = files.find(x => t.id.endsWith(':' + x.path)); if (f) m.maps[s] = { ...t, ...shown(f.hash, extOf(f.path)) }; } return r.category === 'graph only' ? null : { kind: 'material', material: m }; }
   if (r.kind === 'blend') { const b = get('SELECT preview,error FROM blends WHERE hash=?', files ? files[0].hash : r.hash); return b?.preview ? { kind: 'blend', file: { hash: b.preview, ext: 'glb', name: r.name } } : null; }
   const m = r.meta, now = files || versionsOf(r.id)[0] && get('SELECT files FROM versions WHERE asset=? ORDER BY (hash=?) DESC, n DESC', r.id, currentStamp(r))?.files; const set = typeof now === 'string' ? JSON.parse(now) : now || [];
-  let main = set[0] || { hash: r.hash, path: r.path }; if (m.mesh) main = set.find(f => f.path === m.mesh) || main; const uris = Object.fromEntries(set.filter(f => f.uri).map(f => [f.uri, f.hash]));
-  const out = { kind: 'model', file: { hash: main.hash, ext: extOf(main.path), name: main.path.split('/').pop() }, uris, looks: m.looks, assembly: m.assembly, layout: m.layout, skins: skinsOf(r) };
+  let main = set[0] || { hash: r.hash, path: r.path }; if (m.mesh) main = set.find(f => f.path === m.mesh) || main; const uris = Object.fromEntries(set.filter(f => f.uri).map(f => { const s = shown(f.hash, extOf(f.path)); return [f.uri, s.hash === f.hash ? f.hash : `${s.hash}.${s.ext}`]; }));
+  let file = { hash: main.hash, ext: extOf(main.path), name: main.path.split('/').pop() }; if (m.listed) return null; if (converted(main.path) && !m.mesh) { const p = made(v ? v.hash : currentStamp(r)); if (p) file = { hash: p, ext: 'glb', name: file.name }; else if (file.ext !== 'obj') return null; }
+  const out = { kind: 'model', file, uris, looks: m.looks, assembly: m.assembly, layout: m.layout, skins: skinsOf(r) };
   if (m.remaps?.length) out.remap = Object.fromEntries(Object.entries(m.remaps[0].map).map(([k, p]) => [k, matView(rows().get(`${r.project}:${p}`) || { meta: {} })]));
   // an older version wears the paint it had then
-  const worn = v && out.skins[0]?.maps?.filter(m => set.some(f => f.path === m.path)); if (worn?.length) out.skins = [{ ...out.skins[0], name: `As in version ${v.n}`, source: 'version', maps: out.skins[0].maps.map(m => { const f = set.find(x => x.path === m.path); return f ? { ...m, hash: f.hash, ext: extOf(f.path) } : m; }) }, ...out.skins.slice(1)];
+  const worn = v && out.skins[0]?.maps?.filter(m => set.some(f => f.path === m.path)); if (worn?.length) out.skins = [{ ...out.skins[0], name: `As in version ${v.n}`, source: 'version', maps: out.skins[0].maps.map(m => { const f = set.find(x => x.path === m.path); return f ? { ...m, ...shown(f.hash, extOf(f.path)) } : m; }) }, ...out.skins.slice(1)];
   return out;
 }
 export function currentStamp(r) { // the version whose main file matches what is in the game folder; ties go to the newest
@@ -92,14 +99,14 @@ export function detail(ref, { version } = {}) {
     textures: r.kind === 'material' ? Object.entries(r.meta.maps || {}).map(([s, t]) => ({ slot: s, ...tiny(m.get(t)) })).filter(x => x.id) : [...new Map(out.filter(x => ['uses', 'skin'].includes(x.rel) && m.get(x.dst)?.kind === 'texture').map(x => [x.dst, { slot: x.note, ...tiny(m.get(x.dst)) }])).values()],
     skins: r.kind === 'model' ? skinsOf(r) : [], source, exports: join(inn, 'src', ['source']), madeFrom: join(out, 'dst', ['made from']), usedByAssets: join(inn, 'src', ['uses', 'skin', 'made from']),
     uses: refs.filter(x => x.kind !== 'script'), scripts: refs.filter(x => x.kind === 'script'), copies: all('SELECT path,role FROM copies WHERE asset=?', r.id).concat(twins.map(t => ({ path: t.path, role: 'same file', id: t.id }))),
-    versionList: versionsOf(r.id).map(v => ({ n: v.n, date: v.date, size: v.size, source: v.source, label: v.label, note: v.note, author: v.author, stats: v.stats, current: v.hash === now, files: v.files.map(f => f.path) })), view: viewOf(r, version), renderError: r.renderError,
+    versionList: versionsOf(r.id).map(v => ({ n: v.n, date: v.date, size: v.size, source: v.source, label: v.label, note: v.note, author: v.author, stats: v.stats, current: v.hash === now, files: v.files.map(f => f.path) })), view: viewOf(r, version), renderError: r.meta.error || r.renderError,
   };
 }
 
 export function problems(pid) {
   const l = [...rows().values()].filter(r => !pid || r.project === pid), out = [], add = (type, level, r, text) => out.push({ type, level, id: r.id, title: r.title, project: r.project, kind: r.kind, text }), seen = new Map(), src = new Set(all("SELECT src FROM links WHERE rel='source'").map(x => x.src).concat(all('SELECT asset FROM curation WHERE source IS NOT NULL').map(x => x.asset)));
   for (const r of l) {
-    if (r.meta.missing?.length) add('missing texture', 'error', r, `Points at ${r.meta.missing.slice(0, 3).join(', ')}, which is not there`); if (r.renderError) add('will not open', 'error', r, r.renderError);
+    if (r.meta.missing?.length) add('missing texture', 'error', r, `Points at ${r.meta.missing.slice(0, 3).join(', ')}, which is not there`); if (r.meta.error || r.renderError) add('will not open', 'error', r, r.meta.error || r.renderError);
     if (r.kind === 'model') { if (r.usage === 'unused' && r.status !== 'archived') add('unused', 'info', r, 'No code or scene mentions it'); if (!src.has(r.id) && !r.meta.mesh) add('no source file', 'info', r, 'No Blender file is linked to it'); if (r.meta.tris > 250000) add('heavy', 'warning', r, `${r.meta.tris.toLocaleString('en-US')} triangles`); if (r.size > 15e6) add('heavy', 'warning', r, `${(r.size / 1e6).toFixed(1)} MB file`); if (r.meta.draws > 300) add('heavy', 'warning', r, `${r.meta.draws} draw calls`); }
     if (r.kind === 'texture' && Math.max(r.meta.width || 0, r.meta.height || 0) > 4096) add('oversized texture', 'warning', r, `${r.meta.width} × ${r.meta.height}`);
     if (r.path && r.ext !== 'set' && r.size > 2000 && ['model', 'blend', 'texture'].includes(r.kind)) (seen.get(r.hash) || seen.set(r.hash, []).get(r.hash)).push(r);

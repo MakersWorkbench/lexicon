@@ -1,0 +1,106 @@
+name: Apps
+# Builds the apps and installs them on each system the way people do. A tag such as v1.2.0 also publishes them.
+on:
+  push:
+    tags: ['v*']
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - if: github.ref_type == 'tag'
+        name: The tag and package.json name the same version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: node packaging/build.js
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apps
+          path: |
+            dist/lexicon-*
+            dist/install.*
+            dist/SHA256SUMS
+          compression-level: 0
+          retention-days: 5
+  install:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      LEXICON_FROM: ${{ github.workspace }}/dist
+      LEXICON_UPDATES: 'off'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apps
+          path: dist
+      - if: runner.os == 'Windows'
+        name: Install, open from the Start menu, and update
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-Content -Raw dist\install.ps1 | Invoke-Expression
+          $app = "$env:LOCALAPPDATA\Programs\Lexicon"
+          if (Get-ChildItem $app -Recurse -File | Get-Item -Stream Zone.Identifier -ErrorAction SilentlyContinue) { throw 'Files are marked as downloaded' }
+          if ((Get-AuthenticodeSignature "$app\node\node.exe").Status -ne 'Valid') { throw 'Node is not signed' }
+          lexicon version
+          lexicon project-add "$PWD\assets" Brand
+          Invoke-Item ([Environment]::GetFolderPath('Programs') + '\Lexicon.lnk')
+          foreach ($i in 1..40) { try { $h = Invoke-RestMethod http://localhost:4747/healthz -TimeoutSec 2; break } catch { Start-Sleep 1 } }
+          if ($h.name -ne 'Lexicon') { throw 'It did not open' }
+          Get-Process node -ErrorAction SilentlyContinue | Where-Object Path -eq "$app\node\node.exe" | Stop-Process -Force; Start-Sleep 2
+          Get-Content -Raw dist\install.ps1 | Invoke-Expression
+          if (-not (Test-Path "$HOME\Lexicon\data\lexicon.db")) { throw 'The library is gone' }
+          lexicon search --limit 3
+      - if: runner.os != 'Windows'
+        name: Install, open, and update
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          sh dist/install.sh
+          lexicon version
+          lexicon project-add "$PWD/assets" Brand
+          if [ "$RUNNER_OS" = macOS ]; then
+            app=/Applications/Lexicon.app; plutil -lint "$app/Contents/Info.plist"
+            if xattr -r "$app" | grep quarantine; then echo 'Files are marked as downloaded'; exit 1; fi
+            codesign -v "$app/Contents/Resources/node/bin/node"
+            open "$app"
+          else
+            command -v desktop-file-validate >/dev/null && desktop-file-validate "$HOME/.local/share/applications/lexicon.desktop"
+            nohup lexicon app --no-window >/dev/null 2>&1 &
+          fi
+          for i in $(seq 40); do curl -fs http://localhost:4747/healthz && break; sleep 1; done
+          curl -fs http://localhost:4747/healthz | grep Lexicon
+          pkill -f node/bin/node; sleep 2
+          sh dist/install.sh
+          test -f "$HOME/Lexicon/data/lexicon.db"
+          lexicon search --limit 3
+  publish:
+    if: github.ref_type == 'tag'
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apps
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0==v{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" --title "Lexicon ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/lexicon-* dist/install.* dist/SHA256SUMS

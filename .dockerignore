@@ -13,3 +13,5 @@ wiki/images
 *.md
 *.cmd
 *.log
+packaging
+dist

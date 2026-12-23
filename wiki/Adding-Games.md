@@ -8,7 +8,24 @@ In the window, choose **Add** beside Games. Or:
 lexicon project-add "C:/Games/My Game" "My Game" --sources models,textures --code src
 ```
 
-Lexicon recognizes Three.js, PlayCanvas, Babylon.js, s&box, Roblox (Rojo), Godot, Unity and Unreal projects. The engine is only a label, except that Roblox models are also matched to code by instance name. Any folder with [supported files](File-Formats) works.
+Lexicon recognizes projects made with Unity, Unreal, Godot, Roblox, s&box, Source, Three.js, PlayCanvas, Babylon.js, Phaser, PixiJS, Cocos Creator, Defold, GameMaker, Stride, Flax, CryEngine, O3DE, Bevy, libGDX, jMonkeyEngine, Panda3D, MonoGame, LÖVE, Construct and RPG Maker. The engine is a label, and helps Lexicon skip folders the engine fills by itself. Any other folder with [supported files](File-Formats) works too.
+
+## What each engine needs
+
+Choose the project's own folder, the one you open in the engine. Most need nothing more.
+
+| Engine | Folder to add | Good to know |
+| --- | --- | --- |
+| Unity | The one with `Assets` and `ProjectSettings` | Set **Edit, Project Settings, Editor, Asset Serialization** to **Force Text**, which is Unity's usual setting. Keep the `.meta` files |
+| Unreal | The one with the `.uproject` | Models and materials show the small picture Unreal saved in them. Keep your `.fbx` files in the project too, to turn models around in 3D |
+| Godot | The one with `project.godot` | Scenes with models in them are assets too |
+| Roblox | Your Rojo project, or a folder of `.rbxl`, `.rbxm` or exported models | Meshes stored on Roblox show as boxes unless you save them beside the place as `<id>.mesh`. Models are also matched to code by instance name |
+| Source | The one with `gameinfo.txt` | Unpack `.vpk` files first. A model needs its `.vvd` and `.vtx` files beside it |
+| s&box | The one with the `.sbproj` | Set `assetRoot` to `Assets` if paths are not found |
+| PlayCanvas | A project you downloaded or exported | Projects that live only in the online editor must be downloaded first |
+| Cocos Creator | The one with `assets` and `settings` | Keep the `.meta` files |
+| CryEngine, O3DE, jMonkeyEngine | The project folder | Compiled models are listed without a picture. Their source models show in 3D |
+| Everything else | The project folder | |
 
 ## Change a game's settings
 

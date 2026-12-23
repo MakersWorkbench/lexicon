@@ -1,6 +1,6 @@
 ![Lexicon, the game development asset manager by TheMakersWorkbench](assets/brand/lexicon-header.png)
 
-Lexicon finds every 3D model, Blender file, material and texture in your game folders. It shows each one in 3D, tells you where it is used, and keeps a copy of every version. It runs on your own computer, and AI agents can use it as well as you can.
+Lexicon finds every 3D model, Blender file, material and texture in your game folders. It shows each one in 3D, tells you where it is used, and keeps a copy of every version. It reads the files of Unity, Unreal, Godot, Roblox, Source, s&box, web engines and many more. It runs on your own computer, and AI agents can use it as well as you can.
 
 [Get started](https://github.com/MakersWorkbench/lexicon/wiki/Getting-Started) · [Wiki](https://github.com/MakersWorkbench/lexicon/wiki) · [API](https://github.com/MakersWorkbench/lexicon/wiki/API) · [MCP](https://github.com/MakersWorkbench/lexicon/wiki/MCP-and-Agents) · [Releases](https://github.com/MakersWorkbench/lexicon/releases)
 
@@ -21,7 +21,52 @@ Lexicon finds every 3D model, Blender file, material and texture in your game fo
 
 ## Install
 
-You need [Node.js](https://nodejs.org) 24 or newer, and Chrome or Edge. Blender, git and the GitHub CLI are optional.
+You need Chrome or Edge. Nothing else.
+
+**Windows**, in PowerShell:
+
+```powershell
+irm https://github.com/MakersWorkbench/lexicon/releases/latest/download/install.ps1 | iex
+```
+
+**macOS and Linux**, in Terminal:
+
+```sh
+curl -fsSL https://github.com/MakersWorkbench/lexicon/releases/latest/download/install.sh | sh
+```
+
+Open **Lexicon** from the Start menu, Launchpad or your applications. Choose **Add a game** and give it a folder. Lexicon only reads your game; it writes there only when you restore, copy or commit something.
+
+The command installs for you alone, needs no administrator rights, and avoids the "unknown publisher" warning that Windows and macOS show for free apps downloaded with a browser. You can read [install.ps1](packaging/install.ps1) and [install.sh](packaging/install.sh) first. [Getting Started](https://github.com/MakersWorkbench/lexicon/wiki/Getting-Started) has the details, and how to remove it.
+
+### Let an AI agent install it
+
+Paste this into Claude Code, Codex, Cursor or another agent that can run commands on your computer:
+
+```text
+Install Lexicon on this computer for me. It is a free, open source asset manager for games:
+https://github.com/MakersWorkbench/lexicon
+
+1. Read the install guide first: https://github.com/MakersWorkbench/lexicon/wiki/Getting-Started
+2. Check that Chrome or Edge is installed. If neither is, tell me and stop.
+3. Install the app with the command for this system from the guide. Read the install script before you
+   run it. Do not use administrator rights, and do not turn off antivirus or any other protection.
+   If something blocks it, stop and tell me what it said.
+4. In a new terminal, check that "lexicon version" answers.
+5. Ask me which game folders to add. For each one, run: lexicon project-add "<folder>" "<name>"
+   Lexicon only reads these folders. Do not change anything in them.
+6. Run "lexicon connect" and use what it prints to give yourself Lexicon's MCP tools.
+   Show me the change before you make it.
+7. Open Lexicon, or tell me how to, and run "lexicon search --limit 5" to check that my assets are there.
+
+At the end, tell me in a few lines: where Lexicon is installed, where my library is kept, how many
+assets it found in each game, and anything that did not work. Never ask me for passwords or keys.
+Lexicon needs none.
+```
+
+### From the code
+
+With [Node.js](https://nodejs.org) 24 or newer:
 
 ```
 git clone https://github.com/MakersWorkbench/lexicon.git
@@ -30,21 +75,29 @@ npm install
 npm start
 ```
 
-Your browser opens at `http://localhost:4747`. Choose **Add a game** and give it a folder. Lexicon only reads your game; it writes there only when you restore, copy or commit something.
-
-It is built and tested on Windows. The tests also run on Linux. macOS should work but has not been tested.
-
 ## Connect an agent
 
 ```
-npm run lexicon -- connect
+lexicon connect
 ```
 
-This prints the command that gives Claude Code, or another MCP client, Lexicon's tools in every project.
+This prints the command that gives Claude Code, or another MCP client, Lexicon's tools in every project. From the code, it is `npm run lexicon -- connect`.
 
 ## What it reads
 
-GLB, glTF, FBX, OBJ and s&box models, Blender files, PNG, JPG, WebP, SVG, KTX2 and TGA textures, and s&box materials. It works with Three.js, PlayCanvas, Babylon.js, Godot, Unity, Unreal, Roblox and s&box projects, or any folder with these files in it. [File Formats](https://github.com/MakersWorkbench/lexicon/wiki/File-Formats) has the details.
+| Engine | Files |
+| --- | --- |
+| Unity | Prefabs, meshes and materials |
+| Unreal | `.uasset` meshes, textures and materials, with the picture Unreal saved in them |
+| Godot | Scenes and materials |
+| Roblox | Places, models and meshes |
+| Source and s&box | `.mdl`, `.smd`, `.dmx`, `.vmdl`, with their materials and textures |
+| Three.js, PlayCanvas, Babylon.js | glTF, and each one's own model files |
+| Defold, Stride, libGDX, Panda3D, Ogre, Cocos Creator | Their own models or materials |
+| CryEngine, O3DE, jMonkeyEngine, GameMaker, MonoGame and more | Materials where they are readable, and compiled models listed by name |
+| Any other | GLB, glTF, FBX, OBJ, USD, Collada, STL, 3DS, VRM, voxels, Blockbench, Gaussian splats and more, with Blender files and 20 kinds of texture |
+
+[File Formats](https://github.com/MakersWorkbench/lexicon/wiki/File-Formats) lists every type, and says which are shown in 3D and which are only listed.
 
 ## Private by default
 

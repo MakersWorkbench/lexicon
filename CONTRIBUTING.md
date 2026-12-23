@@ -17,6 +17,10 @@ You need Node.js 24 or newer, and Chrome or Edge. The tests make small games in 
 
 `src/ops.js` lists everything Lexicon can do. Add an operation there and it gets a command, an API address, an MCP tool and a place in the reference pages. [How It Works](https://github.com/MakersWorkbench/lexicon/wiki/How-It-Works) explains the rest.
 
+## Build the apps
+
+`node packaging/build.js win-x64` builds one app into `dist`. Without a name it builds all of them, which works best on Linux or macOS because the files must be marked as programs. A tag such as `v1.2.0` makes GitHub build, install and test them on every system, then publish the release.
+
 ## Before a pull request
 
 - `npm test` passes, with a test for what you changed.

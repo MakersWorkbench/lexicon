@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lexicon
+Comment=Your game assets, in 3D
+Exec="@DIR@/bin/lexicon" app
+Icon=@DIR@/lexicon.png
+Terminal=false
+Categories=Development;Graphics;

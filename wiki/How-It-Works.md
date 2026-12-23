@@ -9,7 +9,7 @@ You do not need any of this to use Lexicon. It is for the curious, and for peopl
 
 ## What a scan does
 
-1. Lists the files in the game's `sources`. Files that have not changed are not read again.
+1. Lists the files in the game's `sources`. Files that have not changed are not read again. A file whose ending several programs share, such as `.mesh` or `.json`, is opened to see what it is. Models and textures that a browser cannot show are turned into ones it can. That happens in a separate thread with a time limit, so a damaged file cannot stop a scan.
 2. Reads inside each model: parts, materials, textures, sizes.
 3. Reads the code in `code`, and finds each place that names an asset.
 4. Pairs models with their Blender files.
@@ -33,7 +33,9 @@ A version is a list of files and their fingerprints: the model and everything it
 | `src/server.js`, `src/cli.js`, `src/mcp.js` | The three ways in: web, command line, agents |
 | `src/core/` | Settings, database, file store, versions, search, notes, secrets, updates |
 | `src/scan/` | Reading games: files, formats, code, Blender |
+| `src/scan/readers/` | One reader for each family of engine formats. Each turns a file into a GLB or a picture |
 | `src/render/` | Drawing pictures |
+| `src/app.js`, `packaging/` | The desktop app, how it is built, and its install scripts |
 | `src/integrations/` | S3, git and GitHub, hosted Lexicons |
 | `web/` | The window and the 3D viewer |
 | `wiki/` | This guide, which `guide` answers from |
