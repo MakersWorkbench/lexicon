@@ -1,11 +1,11 @@
 ---
 name: lexicon
-description: Find, inspect and reuse game assets from Lexicon, the asset library for all of this person's games. Use before making or downloading any 3D model, material, texture, livery or Blender file, when asked what assets exist, what something looks like, where an asset is used, which skins it has, when building a game mechanic that may already exist, or to reuse something from another game.
+description: Find, inspect and reuse game assets from Lexicon, the asset library for all of this person's games. Use before making or downloading any 3D model, material, texture, livery, Blender file, sound effect, music or voice line, when asked what assets exist, what something looks like, where an asset is used, which skins it has, when building a game mechanic that may already exist, or to reuse something from another game.
 ---
 
 # Finding and using assets with Lexicon
 
-Lexicon knows every model, Blender file, material, texture and livery sheet in every game, where each is used, and each version it has had. Use its MCP tools (`mcp__lexicon__*`). If they are missing, the `lexicon` command does the same things: `lexicon help`, and `--json` on any command.
+Lexicon knows every model, Blender file, material, texture, livery sheet, sound and piece of music in every game, where each is used, and each version it has had. Use its MCP tools (`mcp__lexicon__*`). If they are missing, the `lexicon` command does the same things: `lexicon help`, and `--json` on any command.
 
 ## Find before making
 
@@ -26,6 +26,14 @@ A **playable** is a booth, machine, character or vehicle kept together with the 
 4. Do the work in `connect`. Replace shared parts, such as a wallet or score list, with the new game's own. Nothing is converted between engines. Then run the game and try it before saying it works.
 
 If Lexicon missed one or its file list is wrong, `playable_save` makes or corrects it.
+
+## Sounds and music
+
+1. `search` with `kind: ["audio"]` before making, generating or downloading a sound. Narrow with `category`: sound effect, music, voice, ambience, interface sound or music project. Everyday words work, such as `explosion` or `engine loop`.
+2. `get` gives its length in seconds, channels, loop points, loudness in LUFS, peak in dB, silence at the start (`lead`), and the code that plays it. `view` draws the waveform, and `compare` shows several side by side.
+3. `source` names the master recording or music project. Change that, then export again: editing the compressed file loses quality.
+4. You cannot hear a sound. Judge length, loudness and shape, and ask the person to listen when the choice matters.
+5. Save new audio inside a folder the game's settings cover, then `scan`, so that it is kept.
 
 ## Maps
 

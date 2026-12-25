@@ -2,6 +2,7 @@
 
 ## 1.3.0
 
+- **Audio:** sound effects, music, voices and ambience are kept, versioned, tagged and searched like everything else. Play them in the window, see their waveform, length and loudness, and find where the code plays each one. What a game plays is linked to its master and its music project
 - **Maps:** keep a whole place from a game, such as a city or a canyon, with its land, models, textures and code, its sources and licenses, and how it was built. Copy it to another game with its credits and a list of what to connect
 - **Categories** in the list on the left, for whatever you are looking at, with everything Lexicon could not place under **Uncategorized**
 - **Downloaded:** a place for assets you bought or downloaded, with their source and license. Files in your games that came from a pack are recognized

@@ -22,7 +22,7 @@ All of these start with `/api/v1`.
 | POST | `/assets/{id}/share` | [Share a link](#s3_share) |
 | POST | `/assets/{id}/skins` | [Add a skin](#add_skin) |
 | DELETE | `/assets/{id}/skins/{name}` | [Remove an added skin](#remove_skin) |
-| PUT | `/assets/{id}/source` | [Link a Blender source](#link_source) |
+| PUT | `/assets/{id}/source` | [Link a source](#link_source) |
 | GET | `/assets/{id}/notes` | [Notes about an asset](#notes_about) |
 | GET | `/notes` | [Search notes](#notes_search) |
 | GET | `/notes/{id}` | [Read a note](#note_get) |
@@ -64,7 +64,7 @@ No options.
 
 ### search
 
-Find models, playables (a booth, machine or character together with its working game code), maps (a whole place with its land, buildings and code), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing.
+Find models, playables (a booth, machine or character together with its working game code), maps (a whole place with its land, buildings and code), sounds and music (kind audio), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k, normal map, music, voice, loop or mono. All filters combine. Changes nothing.
 
 ```
 GET /api/v1/assets
@@ -74,9 +74,9 @@ POST /api/v1/ops/search
 | Option | Takes | About |
 | --- | --- | --- |
 | `query` | text | Words, a "quoted phrase", -word to leave out, or a field: tag: kind: game: category: status: format: part: material: is:used\|unused\|favorite\|animated\|downloaded |
-| `kind` | any of `map`, `playable`, `model`, `blend`, `material`, `texture` |  |
+| `kind` | any of `map`, `playable`, `model`, `audio`, `blend`, `material`, `texture` |  |
 | `project` | list | Project ids |
-| `category` | list | Such as vehicle, character, nature, building, livery, blank livery, texture set |
+| `category` | list | Such as vehicle, character, nature, building, livery, blank livery, texture set, or for audio: sound effect, music, voice, ambience, interface sound, music project |
 | `usage` | `used`, `unused` |  |
 | `status` | `idea`, `in progress`, `ready`, `approved`, `archived` |  |
 | `tag` | text | A tag someone added or an automatic one |
@@ -85,13 +85,13 @@ POST /api/v1/ops/search
 | `slot` | text | Texture type: color, normal, rough, metal, ao, height |
 | `has` | `skins`, `versions`, `animation` |  |
 | `downloaded` | yes or no | true for assets that were bought or downloaded, false for your own |
-| `sort` | `name`, `newest`, `changed`, `largest`, `triangles` |  |
+| `sort` | `name`, `newest`, `changed`, `largest`, `triangles`, `longest` |  |
 | `limit` | whole number, from 1, up to 1000 | Default: `40`. |
 | `offset` | whole number, from 0 | Default: `0`. |
 
 ### get
 
-Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a playable: every file it is made of, and what it needs from the game around it. For a map also: where it is, its size, its sources and licenses, and how it was built. Changes nothing.
+Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a sound: its length in seconds, channels, sample rate, loop points, loudness (LUFS), peak (dB) and the silence before it starts (lead). For a playable: every file it is made of, and what it needs from the game around it. For a map also: where it is, its size, its sources and licenses, and how it was built. Changes nothing.
 
 ```
 GET /api/v1/assets/{id}
@@ -118,7 +118,7 @@ POST /api/v1/ops/usage
 
 ### problems
 
-Things worth fixing: missing textures, files that will not open, unused models, heavy models, oversized textures, duplicates, models with no Blender source. Changes nothing.
+Things worth fixing: missing textures, files that will not open, unused models, heavy models, oversized textures, duplicates, models with no Blender source, sounds that are silent or start late. Changes nothing.
 
 ```
 GET /api/v1/problems
@@ -179,7 +179,7 @@ POST /api/v1/ops/code
 
 ### view
 
-Draws an asset and returns pictures: any angle, skin, earlier version, single part, or shading. Use it to check what something looks like before choosing or changing it. Changes nothing.
+Draws an asset and returns pictures: any angle, skin, earlier version, single part, or shading. A sound comes back as its waveform. Use it to check what something looks like before choosing or changing it. Changes nothing.
 
 ```
 POST /api/v1/ops/view
@@ -305,7 +305,7 @@ POST /api/v1/ops/remove_skin
 
 ### link_source
 
-Says which Blender file a model was made from, when the automatic match is missing or wrong.
+Says which Blender file a model was made from, or which master recording or music project a sound was made from, when the automatic match is missing or wrong.
 
 ```
 PUT /api/v1/assets/{id}/source
@@ -315,7 +315,7 @@ POST /api/v1/ops/link_source
 | Option | Takes | About |
 | --- | --- | --- |
 | `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
-| `blend` (required) | text | Blender asset id, or "none" to go back to the automatic match |
+| `blend` (required) | text | Id of the Blender file, or for a sound the id of its master or project. "none" goes back to the automatic match |
 
 ### playable_save
 
@@ -708,7 +708,7 @@ POST /api/v1/ops/remote_push
 | --- | --- | --- |
 | `name` | text |  |
 | `history` | yes or no | Also send old versions. Default: `false`. |
-| `sources` | yes or no | Also send Blender files. Default: `false`. |
+| `sources` | yes or no | Also send Blender files, and the masters and projects of sounds. Default: `false`. |
 | `code` | yes or no | Also send the code and data of playables. Files that hold a key are held back. Default: `false`. |
 | `notes` | yes or no | Also send the text of your Obsidian notes. Default: `false`. |
 | `dry` | yes or no | Default: `false`. |

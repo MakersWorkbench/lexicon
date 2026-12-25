@@ -10,15 +10,17 @@ import { GPU, WEB, converted } from '../scan/kinds.js';
 import { baseOf, connect, connectText, isPack, isText, travels } from './playable.js';
 
 let memo, memoKey, memoFor;
+/** Kinds that are one file someone made or downloaded. */
+const FILES = ['model', 'blend', 'texture', 'audio'];
 /** Folders that people and stores commonly keep other people's assets in. */
 const BOUGHT = /(^|\/)(third[ _-]?party|downloaded([ _-]?assets)?|marketplace|asset[ _-]?store|megascans|quixel|poly[ _-]?haven|ambient[ _-]?cg|kenney[^/]*|quaternius[^/]*|synty[^/]*)\//i;
 /** Marks what came from somewhere else: everything in a pack, the folders a game names, files that are the same as one in a pack, and what someone tagged. */
 function origins(out) {
   const packs = new Set(), rules = new Map(), from = new Map(); for (const p of config().projects) { if (p.downloaded === true) packs.add(p.id); else if (p.downloaded !== false) { const l = [].concat(p.downloaded || []).map(glob); rules.set(p.id, f => BOUGHT.test(f) || l.some(g => g.test(f))); } }
-  if (packs.size) for (const r of out.values()) if (packs.has(r.project) && r.path && r.size > 500 && ['model', 'blend', 'texture'].includes(r.kind) && !from.has(r.hash)) from.set(r.hash, r.project);
+  if (packs.size) for (const r of out.values()) if (packs.has(r.project) && r.path && r.size > 500 && FILES.includes(r.kind) && !from.has(r.hash)) from.set(r.hash, r.project);
   for (const r of out.values()) {
     if (packs.has(r.project)) { r.downloaded = true; r.pack = r.project; if (r.usage === 'unused') r.usage = null; continue; }
-    r.pack = ['model', 'blend', 'texture'].includes(r.kind) && from.get(r.hash) || null; r.downloaded = !!r.pack || r.tags.includes('downloaded') || !!(r.path && rules.get(r.project)?.(r.path));
+    r.pack = FILES.includes(r.kind) && from.get(r.hash) || null; r.downloaded = !!r.pack || r.tags.includes('downloaded') || !!(r.path && rules.get(r.project)?.(r.path));
   }
 }
 /** Every asset, joined with what people and agents have said about it. Held in memory until any process writes to the library. */
@@ -30,6 +32,7 @@ export function rows() {
   for (const r of all('SELECT * FROM assets')) {
     const c = cur.get(r.id), t = th.get(r.id), m = JSON.parse(r.meta), info = t?.info ? JSON.parse(t.info) : {};
     if (m.tris == null && info.tris) Object.assign(m, { tris: info.tris, verts: info.verts, draws: info.draws, dims: info.dims }); if (m.width == null && info.width) Object.assign(m, { width: info.width, height: info.height });
+    if (r.kind === 'audio') { m.seconds ??= info.seconds; Object.assign(m, { peak: info.peak, loudness: info.loudness, lead: info.lead, silent: info.silent }); }
     if (c?.layout) m.layout = c.layout;
     out.set(r.id, { ...r, meta: m, title: c?.title || r.title, status: c?.status || null, favorite: !!c?.favorite, notes: c?.notes || null, tags: c?.tags ? JSON.parse(c.tags) : [], collections: inside.get(r.id) || [], thumb: t?.still || null, turn: t?.turn || null, large: t?.large || null, skinThumbs: t?.skins ? JSON.parse(t.skins) : [], renderError: t?.error || null, versions: vs.get(r.id)?.n || 0, skins: sk.get(r.id) || 0 });
   }
@@ -37,7 +40,10 @@ export function rows() {
   for (const r of out.values()) if (isPack(r)) { const k = out.get(r.meta.main); if (k && !(r.meta.map?.pictures?.length && r.thumb)) Object.assign(r, { thumb: k.thumb, turn: k.turn, large: k.large }); r.about = [r.meta.about, ...(r.meta.exports || []), ...(r.meta.models || []).map(x => out.get(x)?.title), ...(r.meta.ownFiles || []), r.meta.map && ['map level world place', r.meta.map.place, ...(r.meta.map.sources || []).map(s => `${s.what} ${s.from}`)].join(' ')].filter(Boolean).join(' '); }
   origins(out); memo = out; memoKey = key; memoFor = cfg; return out;
 }
-export const brief = r => ({ id: r.id, title: r.title, kind: r.kind, project: r.project, category: r.category, path: r.path, ext: r.ext, size: r.size, hash: r.hash, usage: r.usage, status: r.status, favorite: r.favorite, tags: r.tags, collections: r.collections, created: r.created, modified: r.modified, versions: r.versions, skins: r.skins, tris: r.meta.tris, width: r.meta.width, height: r.meta.height, slot: r.meta.slot, listed: r.meta.listed, ...(isPack(r) ? { codeFiles: r.meta.codeFiles, lines: r.meta.ownLines, models: r.meta.models?.length } : {}), ...(r.meta.map ? { place: r.meta.map.place, mapSize: r.meta.map.size } : {}), downloaded: r.downloaded, thumb: r.thumb, turn: r.turn });
+export const brief = r => ({ id: r.id, title: r.title, kind: r.kind, project: r.project, category: r.category, path: r.path, ext: r.ext, size: r.size, hash: r.hash, usage: r.usage, status: r.status, favorite: r.favorite, tags: r.tags, collections: r.collections, created: r.created, modified: r.modified, versions: r.versions, skins: r.skins, tris: r.meta.tris, width: r.meta.width, height: r.meta.height, slot: r.meta.slot, listed: r.meta.listed, ...(r.kind === 'audio' ? { seconds: r.meta.seconds, channels: r.meta.channels, loudness: r.meta.loudness, loops: !!r.meta.loop || undefined, recordings: r.meta.recordings, play: playOf(r) } : {}), ...(isPack(r) ? { codeFiles: r.meta.codeFiles, lines: r.meta.ownLines, models: r.meta.models?.length } : {}), ...(r.meta.map ? { place: r.meta.map.place, mapSize: r.meta.map.size } : {}), downloaded: r.downloaded, thumb: r.thumb, turn: r.turn });
+
+/** The file a browser can play, or nothing for a project, a sound bank and the like. */
+const PLAYS = new Set(['wav', 'mp3', 'ogg', 'oga', 'opus', 'flac', 'm4a', 'aac', 'weba']), playOf = (r, hash = r.hash, ext = r.ext) => { if (r.meta.listed) return undefined; if (PLAYS.has(ext)) return `${hash}.${ext}`; const p = /^aiff?$/.test(ext) && made(hash); return p ? `${p}.wav` : undefined; };
 
 /** Finds one asset by id, or by a title, file name or path that only fits one. */
 export function need(ref) {
@@ -58,9 +64,9 @@ export function search({ query = '', kind, project: pid, category, usage, status
     fits.push(r);
   }
   const found = match(query, fits), words = found.words, hit = found.hits; for (const h of hit) { const r = h[1]; let s = h[0];
-    s += { playable: 1.4, model: 1.5, blend: 0.6, material: 0.3, texture: 0 }[r.kind]; if (r.category === 'inside a model') s -= 0.4; if (r.favorite) s += 0.5; h[0] = s;
+    s += { playable: 1.4, model: 1.5, audio: 0.9, blend: 0.6, material: 0.3, texture: 0 }[r.kind]; if (r.kind === 'audio' && r.usage === 'source') s -= 0.3; if (r.category === 'inside a model') s -= 0.4; if (r.favorite) s += 0.5; h[0] = s;
   }
-  const by = { name: (a, b) => a[1].title.localeCompare(b[1].title), newest: (a, b) => b[1].created - a[1].created, changed: (a, b) => b[1].modified - a[1].modified, largest: (a, b) => b[1].size - a[1].size, triangles: (a, b) => (b[1].meta.tris || 0) - (a[1].meta.tris || 0) }[sort || (words ? '' : 'changed')] || ((a, b) => b[0] - a[0] || b[1].modified - a[1].modified);
+  const by = { name: (a, b) => a[1].title.localeCompare(b[1].title), newest: (a, b) => b[1].created - a[1].created, changed: (a, b) => b[1].modified - a[1].modified, largest: (a, b) => b[1].size - a[1].size, triangles: (a, b) => (b[1].meta.tris || 0) - (a[1].meta.tris || 0), longest: (a, b) => (b[1].meta.seconds || 0) - (a[1].meta.seconds || 0) }[sort || (words ? '' : 'changed')] || ((a, b) => b[0] - a[0] || b[1].modified - a[1].modified);
   hit.sort(by); const count = f => { const o = {}; for (const [, r] of hit) { const k = f(r) ?? 'none'; o[k] = (o[k] || 0) + 1; } return o; };
   return { total: hit.length, offset, items: hit.slice(offset, offset + limit).map(h => brief(h[1])), facets: { kind: count(r => r.kind), project: count(r => r.project), category: count(r => r.category), usage: count(r => r.usage), downloaded: count(r => r.downloaded ? 'yes' : 'no'), tags: topTags(hit.map(h => h[1]), 30) }, ...(Object.keys(found.corrected).length ? { corrected: found.corrected } : {}), ...(found.partial ? { note: 'No asset has every word; these have the most of them' } : {}) };
 }
@@ -85,6 +91,7 @@ function drawing(r, n) {
   if (r.kind === 'map') { const l = n ? pick(r.id, n).files.filter(f => f.role === 'picture').map(f => ({ path: f.path, hash: f.hash, ext: extOf(f.path) })) : r.meta.map?.pictures; if (l?.length) return { kind: 'texture', file: { hash: l[0].hash, ext: l[0].ext, name: l[0].path.split('/').pop() }, pictures: l }; }
   if (isPack(r)) { const k = rows().get(r.meta.main); if (!k) return null; if (!n) return viewOf(k); const f = pick(r.id, n).files.find(x => x.path === k.path), v = f && versionsOf(k.id).find(x => x.files[0].hash === f.hash); return viewOf(k, v?.n); }
   const v = n ? pick(r.id, n) : null, files = v?.files;
+  if (r.kind === 'audio') { const p = playOf(r, files ? files[0].hash : r.hash, files ? extOf(files[0].path) : r.ext); return p ? { kind: 'audio', file: { hash: p.split('.')[0], ext: p.split('.')[1], name: r.name }, seconds: v ? undefined : r.meta.seconds, loop: v ? undefined : r.meta.loop, large: v && files[0].hash !== r.hash ? null : r.large } : null; }
   if (r.ext === 'uasset') { const p = made(files ? files[0].hash : r.hash); return p ? { kind: 'texture', saved: true, file: { hash: p, ext: 'webp', name: r.name } } : null; }
   if (r.kind === 'texture') { const x = extOf(files?.[0].path || `.${r.ext}`), f = shown(files ? files[0].hash : r.hash, x); return WEB.has(f.ext) || GPU.has(x) || r.meta.gpu ? { kind: 'texture', file: { ...f, name: r.name }, large: v ? null : r.large } : null; }
   if (r.kind === 'material') { const m = matView(r); if (files) for (const [s, t] of Object.entries(m.maps)) { const f = files.find(x => t.id.endsWith(':' + x.path)); if (f) m.maps[s] = { ...t, ...shown(f.hash, extOf(f.path)) }; } return r.category === 'graph only' ? null : { kind: 'material', material: m }; }
@@ -131,8 +138,9 @@ export function problems(pid) {
     if (r.meta.map) { const bare = (r.meta.map.sources || []).filter(s => !s.license); if (!r.meta.map.sources?.length) add('no license', 'warning', r, 'No sources are written down for this map'); else if (bare.length) add('no license', 'warning', r, `No license is written down for ${bare.map(s => s.what).slice(0, 3).join(', ')}`); if (r.meta.needs?.joined?.length) add('missing file', 'warning', r, `Could not tell which files ${r.meta.needs.joined.slice(0, 3).join(', ')} turns into`); }
     if (isPack(r)) { for (const k of r.meta.keys || []) add('key in code', 'error', r, `${k.file} holds ${k.what}. It cannot be shared until that is taken out`); if (r.meta.needs?.missing?.length) add('missing code', 'warning', r, `Asks for ${r.meta.needs.missing.slice(0, 3).join(', ')}, which is not there`); }
     if (r.kind === 'model') { if (r.usage === 'unused' && r.status !== 'archived') add('unused', 'info', r, 'No code or scene mentions it'); if (!src.has(r.id) && !r.meta.mesh && !r.downloaded) add('no source file', 'info', r, 'No Blender file is linked to it'); if (r.meta.tris > 250000) add('heavy', 'warning', r, `${r.meta.tris.toLocaleString('en-US')} triangles`); if (r.size > 15e6) add('heavy', 'warning', r, `${(r.size / 1e6).toFixed(1)} MB file`); if (r.meta.draws > 300) add('heavy', 'warning', r, `${r.meta.draws} draw calls`); }
+    if (r.kind === 'audio') { if (r.usage === 'unused' && r.status !== 'archived') add('unused', 'info', r, 'No code or scene plays it'); if (r.meta.silent) add('silent', 'warning', r, 'There is nothing to hear in it'); else if (r.meta.lead > 0.08 && r.meta.seconds < 5 && r.category !== 'music' && !['unused', 'source'].includes(r.usage)) add('late sound', 'info', r, `Starts with ${Math.round(r.meta.lead * 1000)} ms of silence, so it is heard late`); }
     if (r.kind === 'texture' && Math.max(r.meta.width || 0, r.meta.height || 0) > 4096) add('oversized texture', 'warning', r, `${r.meta.width} × ${r.meta.height}`);
-    if (r.path && r.pack !== r.project && r.ext !== 'set' && r.size > 2000 && ['model', 'blend', 'texture'].includes(r.kind)) (seen.get(r.hash) || seen.set(r.hash, []).get(r.hash)).push(r);
+    if (r.path && r.pack !== r.project && r.ext !== 'set' && r.size > 2000 && FILES.includes(r.kind)) (seen.get(r.hash) || seen.set(r.hash, []).get(r.hash)).push(r);
   }
   for (const g of seen.values()) if (g.length > 1) add('duplicate', 'info', g[0], `Same file as ${g.slice(1, 4).map(x => `${x.project === g[0].project ? '' : x.project + ': '}${x.path}`).join(', ')}${g.length > 4 ? ` and ${g.length - 4} more` : ''}`);
   const order = { error: 0, warning: 1, info: 2 }; return out.sort((a, b) => order[a.level] - order[b.level]);

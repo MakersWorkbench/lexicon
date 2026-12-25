@@ -14,6 +14,7 @@ import { READER, fileSet, read } from './convert.js';
 import { Files } from './files.js';
 import { readMaterial } from './readers/scenes.js';
 import { fromGit, gitHistory, record, stamp } from '../core/versions.js';
+import { MUSIC_PROJECTS, aiffToWav, audioCategory, pieceOf, recordingsIn, soundInfo } from './audio.js';
 
 /** A game that keeps its finishes in code can describe them in adapters/<name>.js, beside config.json. It runs as part of Lexicon, so use only adapters you wrote or have read. */
 async function adapterOf(p) { if (!p.adapter) return null; if (!/^[\w-]+$/.test(p.adapter)) throw new Error(`"${p.adapter}" is not an adapter name`); const f = path.join(path.dirname(CONFIG_FILE), 'adapters', `${p.adapter}.js`); if (!fs.existsSync(f)) throw new Error(`${p.name} asks for the adapter ${f}, which is not there`); return (await import(pathToFileURL(f))).default(p); }
@@ -46,11 +47,13 @@ async function look(abs, details) {
   return { hash, meta, size: s.size, mtime: s.mtimeMs, born: s.birthtimeMs };
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); }
-const DETAIL = { model: async a => /\.(glb|vrm)$/i.test(a) ? readGlb(a) : /\.vmdl$/i.test(a) ? readVmdl(fs.readFileSync(a, 'utf8')) : {}, texture: async a => a.endsWith('.svg') ? { format: 'svg' } : imageSize(await fs.promises.readFile(a)), material: async a => a.endsWith('.tmat') ? readTmat(fs.readFileSync(a, 'utf8')) : /\.vmat$/i.test(a) ? readVmat(fs.readFileSync(a, 'utf8')) : readMaterial(a, fs.readFileSync(a)) || { other: true } };
+/** What a sound file says about itself. Browsers do not play AIFF, so those get a WAV copy to listen to. */
+const soundOf = async abs => { const o = soundInfo(abs) || { listed: !/\.weba$/i.test(abs) }; if (/\.aiff?$/i.test(abs) && !o.error) try { keepMade(await hashFile(abs), putBuffer(aiffToWav(abs))); } catch (e) { o.error = e.message; } return o; };
+const DETAIL = { audio: soundOf, model: async a => /\.(glb|vrm)$/i.test(a) ? readGlb(a) : /\.vmdl$/i.test(a) ? readVmdl(fs.readFileSync(a, 'utf8')) : {}, texture: async a => a.endsWith('.svg') ? { format: 'svg' } : imageSize(await fs.promises.readFile(a)), material: async a => a.endsWith('.tmat') ? readTmat(fs.readFileSync(a, 'utf8')) : /\.vmat$/i.test(a) ? readVmat(fs.readFileSync(a, 'utf8')) : readMaterial(a, fs.readFileSync(a)) || { other: true } };
 const keepMade = (hash, preview, error) => run('INSERT OR REPLACE INTO blends VALUES(?,NULL,?,?)', hash, preview, error || null);
 /** Pictures that browsers cannot open get a WebP copy, once for each version of the file. */
 const pictureOf = (set, rel) => async abs => { const h = await hashFile(abs); try { const o = await read('image', set, { rel, ext: extOf(rel) }); if (o.webp) keepMade(h, putBuffer(Buffer.from(o.webp))); return { width: o.width, height: o.height, format: extOf(rel), alpha: o.alpha, gpu: o.gpu }; } catch (e) { return { format: extOf(rel), error: e.message }; } };
-const UNREAL = { StaticMesh: 'model', SkeletalMesh: 'model', Texture2D: 'texture', TextureCube: 'texture', Material: 'material', MaterialInstanceConstant: 'material' };
+const UNREAL = { StaticMesh: 'model', SkeletalMesh: 'model', SoundWave: 'audio', SoundCue: 'audio', MetaSoundSource: 'audio', Texture2D: 'texture', TextureCube: 'texture', Material: 'material', MaterialInstanceConstant: 'material' };
 const unrealOf = (set, rel) => async abs => { const u = await read('uasset', set, { rel }), h = await hashFile(abs); if (u.picture) keepMade(h, putBuffer(Buffer.from(u.picture))); return { cls: u.cls, names: u.deps, engineVersion: u.engine, saved: !!u.picture }; };
 /** A model in a format of its own: turned into a GLB, and read again only when it or a file it uses has changed. */
 async function lookModel(set, find, root, rel) {
@@ -102,6 +105,17 @@ async function scanHere(p, { say = () => {}, who = 'Lexicon' } = {}) {
   // ---- textures
   const by = k => [...files].filter(([r]) => what.get(r)?.kind === k);
   for (const [rel, f] of by('texture')) { const m = mapOf(stemOf(rel)); put(rel, f, 'texture', { meta: { ...f.meta, slot: m?.slot }, category: categoryOf(rel) || (m ? 'map' : null) }); manifests.set(id(rel), [{ path: rel, hash: f.hash, size: f.size }]); }
+  // ---- sounds and music. The recordings a music project names are part of it, not assets of their own
+  const takes = new Map(); for (const [rel] of by('audio')) if (MUSIC_PROJECTS.has(extOf(rel))) for (const n of recordingsIn(path.join(root, rel))) { const t = /^(\w:|\/)/.test(n) ? slash(path.relative(root, n)) : path.posix.normalize(`${path.posix.dirname(rel)}/${n}`); if (what.get(t)?.kind === 'audio' && t !== rel) (takes.get(rel) || takes.set(rel, new Set()).get(rel)).add(t); }
+  const inProject = new Set([...takes.values()].flatMap(l => [...l])), pieces = new Map();
+  for (const [rel, f] of by('audio')) {
+    if (inProject.has(rel)) continue; const x = extOf(rel), g = f.meta || {}, stem = stemOf(rel).replace(/\.[0-9a-f]{6,16}$/, ''), l = [...(takes.get(rel) || [])].sort(), song = MUSIC_PROJECTS.has(x);
+    const r = put(rel, f, 'audio', { title: /^[\d_. -]+$/.test(stem) && rel.includes('/') ? `${pretty(rel.split('/').at(-2))} ${stem}` : pretty(stem), category: song ? 'music project' : audioCategory(rel, g.seconds), meta: { ...g, title: undefined, trackTitle: g.title, recordings: l.length || undefined, engineClass: g.cls, names: undefined } });
+    manifests.set(r.id, [{ path: rel, hash: f.hash, size: f.size }, ...l.map(t => ({ path: t, hash: files.get(t).hash, size: files.get(t).size, role: 'part' }))]); const k = pieceOf(stem); if (k.length > 2 && !/^[\d-]+$/.test(k)) (pieces.get(k) || pieces.set(k, []).get(k)).push({ r, rank: song ? 3 : !['wav', 'aif', 'aiff', 'flac'].includes(x) ? 0 : /[-_ ]master(ed)?$/i.test(stem) ? 2 : 1 });
+    if (x === 'sound') for (const m of fs.readFileSync(path.join(root, rel), 'utf8').matchAll(/"([^"\n]+)\.vsnd"/g)) for (const e of ['vsnd', 'wav', 'mp3', 'ogg']) { const t = resolve(`${m[1]}.${e}`); if (t) { link(r.id, id(t), 'uses'); break; } }
+  }
+  // what the game plays comes from a master with the same name, and a master comes from the project it was made in
+  for (const l of pieces.values()) for (const { r, rank } of l) { if (rank > 2) continue; const from = [2, 1, 3].map(n => n > rank ? l.filter(o => o.rank === n) : []).find(o => o.length) || []; for (const o of from.sort((a, b) => b.r.modified - a.r.modified).slice(0, 3)) link(r.id, o.r.id, 'source', 'same name'); }
   // ---- texture sets and the graphs they were made with
   const sets = new Map(); for (const [rel] of by('texture')) { const m = mapOf(stemOf(rel)); if (!m) continue; const k = `${path.posix.dirname(rel)}/${m.base}`; (sets.get(k) || sets.set(k, {}).get(k))[m.slot] ??= rel; }
   const graphs = new Map(); for (const [rel, f] of by('graph')) { const k = norm(stemOf(rel)); (graphs.get(k) || graphs.set(k, []).get(k)).push({ rel, f }); }
@@ -183,7 +197,7 @@ async function scanHere(p, { say = () => {}, who = 'Lexicon' } = {}) {
   const roblox = p.robloxIds && fs.existsSync(path.join(root, p.robloxIds)) ? JSON.parse(fs.readFileSync(path.join(root, p.robloxIds), 'utf8')) : {};
   for (const r of rows.values()) {
     if (!r.path) continue; const real = files.has(r.path);
-    let l = real ? code.find(r.path, peers.get(r.name.toLowerCase()) || 1, r.kind === 'model' ? ['x'] : []) : []; if (r.meta.mesh) l = l.concat(code.find(r.meta.mesh, 1)).filter(x => x.file !== r.path);
+    let l = real ? code.find(r.path, peers.get(r.name.toLowerCase()) || 1, r.kind === 'model' ? ['x'] : []) : []; if (r.kind === 'audio' && real) l = l.concat(code.sound(r.path)); if (r.meta.mesh) l = l.concat(code.find(r.meta.mesh, 1)).filter(x => x.file !== r.path);
     if (r.kind === 'material' && r.meta.graph && r.meta.graph !== r.path) l = l.concat(code.find(r.meta.graph, 1)); if (p.engine === 'Roblox' && r.kind === 'model') { l = l.concat(code.word(stemOf(r.path))); if (roblox[stemOf(r.path)]) r.meta.robloxId = roblox[stemOf(r.path)]; }
     const seen = new Set(); for (const x of l) { const k = `${x.file}:${x.line}`; if (!seen.has(k)) { seen.add(k); refs.push([r.id, x.kind, x.how, x.file, x.line, x.text]); } }
   }
@@ -193,7 +207,8 @@ async function scanHere(p, { say = () => {}, who = 'Lexicon' } = {}) {
   const parents = new Map(); for (const [a, b, rel] of links) if (rel !== 'source') (parents.get(b) || parents.set(b, []).get(b)).push(a);
   const direct = new Set(refs.filter(r => r[1] !== 'script').map(r => r[0])), memo = new Map();
   const uses = (x, trail = new Set()) => { if (memo.has(x)) return memo.get(x); if (direct.has(x)) return 'used'; if (trail.has(x)) return null; trail.add(x); const v = (parents.get(x) || []).some(q => uses(q, trail)) ? 'through' : null; memo.set(x, v); return v; };
-  for (const r of rows.values()) r.usage = r.kind === 'blend' ? (links.some(l => l[1] === r.id && l[2] === 'source') ? 'source' : 'unused') : uses(r.id) || (r.meta.graph !== undefined || r.ext === 'set' ? Object.values(r.meta.maps || {}).some(t => uses(t)) && 'through' : null) || 'unused';
+  const madeInto = new Set(links.filter(l => l[2] === 'source').map(l => l[1]));
+  for (const r of rows.values()) r.usage = r.kind === 'blend' ? (madeInto.has(r.id) ? 'source' : 'unused') : uses(r.id) || (r.kind === 'audio' && madeInto.has(r.id) ? 'source' : null) || (r.meta.graph !== undefined || r.ext === 'set' ? Object.values(r.meta.maps || {}).some(t => uses(t)) && 'through' : null) || 'unused';
 
   // ---- models together with the code that runs them
   const games = findPlayables({ p, root, find, refs, rows, manifests, links, id, kindOf: rel => rows.get(id(rel))?.kind }), playId = g => id(`~play/${g.entry}${g.variant ? `#${g.variant}` : ''}`), entries = new Set(games.map(playId));
@@ -212,7 +227,7 @@ async function scanHere(p, { say = () => {}, who = 'Lexicon' } = {}) {
   for (const [aid, man] of manifests) {
     const r = rows.get(aid), l = []; if (man[0].path.endsWith('.material')) continue;
     for (const [g, m] of isPack(r) ? [] : groups) {
-      const hit = m.get(keyOf(man[0].path)); if (!hit || (r.kind === 'texture' && !hit.split('/').at(-2)?.toLowerCase().startsWith((man[0].path.split('/').at(-2) || '').toLowerCase()))) continue; const set = [];
+      const hit = m.get(keyOf(man[0].path)); if (!hit || (['texture', 'audio'].includes(r.kind) && !hit.split('/').at(-2)?.toLowerCase().startsWith((man[0].path.split('/').at(-2) || '').toLowerCase()))) continue; const set = [];
       for (const f of man) { const o = m.get(keyOf(f.path)); if (!o || f.role === 'format') continue; const q = await look(path.join(root, o)); set.push({ ...f, hash: q.hash, size: q.size, abs: path.join(root, o), mtime: q.mtime }); }
       const own = extOf(hit) === 'glb' ? (await look(path.join(root, hit), DETAIL.model)).meta : null;
       for (const im of own?.images || []) if (im.uri) { const t = path.posix.normalize(`${path.posix.dirname(hit)}/${im.uri}`); if (set.some(x => x.uri === im.uri) || !old.has(t)) { const ok = set.some(x => x.uri === im.uri); if (!ok && files.has(path.posix.normalize(`${path.posix.dirname(man[0].path)}/${im.uri}`))) { const s2 = path.posix.normalize(`${path.posix.dirname(man[0].path)}/${im.uri}`), q = files.get(s2); set.push({ path: s2, hash: q.hash, size: q.size, uri: im.uri }); } continue; } const q = await look(path.join(root, t)); set.push({ path: path.posix.normalize(`${path.posix.dirname(man[0].path)}/${im.uri}`), hash: q.hash, size: q.size, uri: im.uri, abs: path.join(root, t) }); }
@@ -239,7 +254,7 @@ async function scanHere(p, { say = () => {}, who = 'Lexicon' } = {}) {
     for (const [a, n, i, s, spec] of skins) run('INSERT INTO skins VALUES(?,?,?,?,?,?)', p.id, a, n, i, s, JSON.stringify(spec));
     for (const [aid, man] of manifests) {
       if (man.some(f => bad.has(f.path))) continue; const r = rows.get(aid), h = stamp(man), isNew = !get('SELECT 1 x FROM versions WHERE asset=? AND hash=?', aid, h), had = get('SELECT 1 x FROM versions WHERE asset=?', aid);
-      const m = r.meta, stats = isPack(r) ? { files: man.length, lines: m.ownLines, models: m.models.length } : { tris: m.tris, verts: m.verts, draws: m.draws, materials: m.materials?.length, textures: m.textures, width: m.width, height: m.height };
+      const m = r.meta, stats = isPack(r) ? { files: man.length, lines: m.ownLines, models: m.models.length } : { tris: m.tris, verts: m.verts, draws: m.draws, materials: m.materials?.length, textures: m.textures, width: m.width, height: m.height, seconds: m.seconds };
       fresh += record(aid, [...(past.get(aid) || []), { hash: h, files: man, date: Math.max(...man.map(f => fileOf(f.path)?.mtime || 0)), source: 'saved', stats }]); if (isNew && had) changed.push(aid); run('UPDATE versions SET stats=? WHERE asset=? AND hash=?', JSON.stringify(stats), aid, h); if (isPack(r)) run('UPDATE versions SET files=? WHERE asset=? AND hash=?', JSON.stringify(man), aid, h); // the same files, but what is shared can change
     }
   });

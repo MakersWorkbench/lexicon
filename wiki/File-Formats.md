@@ -4,6 +4,8 @@ What Lexicon reads, and how much it can do with each kind of file.
 - **Saved picture** means Lexicon shows the small picture the engine stored in the file.
 - **Listed** means Lexicon finds it, tags it, tracks where it is used and keeps every version, but cannot draw it. These are closed or compiled formats.
 
+- **Played** means you can listen to it, see its waveform, and read its length and loudness.
+
 Nothing needs to be installed for any of this, except Blender for `.blend` files. Lexicon never changes the original.
 
 ## By engine
@@ -82,6 +84,19 @@ Lexicon works out what a texture is for from the end of its name:
 
 Textures that share a name become one **texture set**, shown as a material.
 
+## Sounds and music
+
+| Format | Played | Notes |
+| --- | --- | --- |
+| `.wav`, `.mp3`, `.ogg`, `.oga`, `.opus`, `.flac`, `.m4a`, `.aac`, `.weba` | Yes | |
+| `.aif`, `.aiff` | Yes | Lexicon makes a WAV copy with the same samples to play |
+| `.loop`, `.loopproj`, `.scsession`, `.scraft`, `.als`, `.flp`, `.rpp`, `.aup3`, `.cpr`, `.ptx` | Listed | Projects from LoopCraft, SoundCraft, Ableton Live, FL Studio, Reaper, Audacity, Cubase and Pro Tools |
+| `.xm`, `.s3m`, `.it`, `.mod`, `.mid`, `.midi`, `.sf2`, `.sfz`, `.wma` | Listed | |
+| `.wem`, `.bnk`, `.bank`, `.fsb` | Listed | Wwise and FMOD |
+| `.sound`, `.vsnd` | Listed | s&box and Source 2. A `.sound` file is linked to the recordings it plays |
+
+Unreal sounds inside `.uasset` files are listed too. The recordings that a LoopCraft, SoundCraft or Reaper project names are kept with that project, not as assets of their own. [Audio](Audio) has the rest.
+
 ## Materials
 
 - Materials inside models
@@ -109,4 +124,4 @@ Markdown files in the [vaults](Notes-and-Obsidian) you add.
 
 ## Not covered
 
-Sound, video, fonts, compiled game packages such as `.pak`, `.vpk` and `.pck`, Unreal levels and Unity asset bundles are not read.
+Video, fonts, compiled game packages such as `.pak`, `.vpk` and `.pck`, Unreal levels and Unity asset bundles are not read.

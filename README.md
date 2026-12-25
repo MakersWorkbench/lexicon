@@ -1,6 +1,6 @@
 ![Lexicon, the game development asset manager by TheMakersWorkbench](assets/brand/lexicon-header.png)
 
-Lexicon finds every 3D model, Blender file, material and texture in your game folders. It shows each one in 3D, tells you where it is used, and keeps a copy of every version. It reads the files of Unity, Unreal, Godot, Roblox, Source, s&box, web engines and many more. It runs on your own computer, and AI agents can use it as well as you can.
+Lexicon finds every 3D model, sound, piece of music, Blender file, material and texture in your game folders. It shows models in 3D, plays sounds, tells you where it is used, and keeps a copy of every version. It reads the files of Unity, Unreal, Godot, Roblox, Source, s&box, web engines and many more. It runs on your own computer, and AI agents can use it as well as you can.
 
 [Get started](https://github.com/MakersWorkbench/lexicon/wiki/Getting-Started) · [Wiki](https://github.com/MakersWorkbench/lexicon/wiki) · [API](https://github.com/MakersWorkbench/lexicon/wiki/API) · [MCP](https://github.com/MakersWorkbench/lexicon/wiki/MCP-and-Agents) · [Releases](https://github.com/MakersWorkbench/lexicon/releases)
 
@@ -13,6 +13,7 @@ Lexicon finds every 3D model, Blender file, material and texture in your game fo
 - **Go back.** Each change to an asset is stored. Compare two versions side by side, or restore one.
 - **Keep the working code too.** A booth, machine or character is stored with the code that runs it, so you can go back to how it played or [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Playables).
 - **Keep whole maps.** A city or a canyon is stored with its sources, licenses and build files, so you can [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Maps).
+- **Hear it.** Play [sound effects, music and voices](https://github.com/MakersWorkbench/lexicon/wiki/Audio), see their waveform and loudness, and get from a game's file back to its master.
 - **Find it.** Every asset is tagged automatically, and search understands typos and synonyms. Add your own tags, collections, statuses and notes.
 - **Keep track of downloads.** Bought and free assets have their own place, with their source and license, and Lexicon shows which of them your games use.
 - **Keep your notes close.** Search your Obsidian vaults beside your assets.

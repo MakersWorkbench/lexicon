@@ -1,4 +1,4 @@
-Open any asset to look at it closely. Models and Blender files turn in 3D, materials are shown on a ball, and textures can be zoomed.
+Open any asset to look at it closely. Models and Blender files turn in 3D, materials are shown on a ball, and textures can be zoomed. Sounds and music play, with their waveform: see [Audio](Audio).
 
 ## Moving around a model
 

@@ -4,7 +4,7 @@ The window has a list on the left, a search bar at the top, and your assets as p
 
 ## The list on the left
 
-- **Library:** models, [playables](Playables), [maps](Maps), Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
+- **Library:** models, [playables](Playables), [maps](Maps), [audio](Audio), Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
 - **Categories:** what the assets on this page show, such as vehicles, buildings and props. Choose one to see only those, and choose it again to see everything. The list follows what you are looking at, so in one game it shows that game's categories. **Uncategorized** holds what Lexicon could not place. See [Categories](Search-and-Tags#categories).
 - **Games:** one entry for each game. **Add** beside the heading adds another.
 - **Downloaded:** assets you bought or downloaded, apart from your games. **Add** beside the heading adds a folder of them. See [Downloaded Assets](Adding-Games#downloaded-assets).
@@ -25,6 +25,7 @@ On a small screen the list hides behind the **Library** button.
 Each card shows a picture, the name and the main facts, such as triangles, size, number of skins and version.
 
 - **Move the mouse across a model** to spin it.
+- **Choose the play button on a sound** to hear it.
 - **Click** to open it.
 - **Star** it to make it a favorite.
 - **Tick** cards to select several. Shift-click selects a run, and Ctrl-click adds one.

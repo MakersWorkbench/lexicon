@@ -6,6 +6,7 @@ import fs from 'node:fs';
  *   convert  read by Lexicon and turned into a GLB, or into a picture, to be shown
  *   picture  shown with the small picture the engine saved inside it, when there is one
  *   list     kept, versioned and searchable, without a picture
+ * Sounds that a browser can play are direct, and get a picture of their shape.
  * `sniff` means other files use the same ending, so the contents decide.
  */
 const K = (kind, how, engine, exts, sniff) => exts.split(' ').map(x => [x, { kind, how, engine, sniff }]);
@@ -24,6 +25,9 @@ export const KINDS = new Map([
   ...K('material', 'direct', 's&box', 'vmat tmat'), ...K('graph', 'list', 'Substance Designer, Terracraft', 'sbs tcraft'), ...K('material', 'convert', 'Unity', 'mat', true), ...K('material', 'convert', 'Godot', 'tres', true), ...K('material', 'convert', 'Source', 'vmt'), ...K('material', 'convert', 'Stride', 'sdmat'), ...K('material', 'convert', 'O3DE, Ogre', 'material', true), ...K('material', 'convert', 'Cocos Creator, CryEngine', 'mtl', true), ...K('material', 'convert', 'jMonkeyEngine', 'j3m'),
   // textures
   ...K('texture', 'direct', 'Any engine', 'png jpg jpeg webp gif avif svg ktx2'), ...K('texture', 'convert', 'Any engine', 'tga bmp psd psb tif tiff hdr exr dds pcx'), ...K('texture', 'convert', 'Source', 'vtf'), ...K('texture', 'convert', 'Aseprite', 'aseprite'), ...K('texture', 'convert', 'Aseprite, 3ds Max', 'ase', true), ...K('texture', 'convert', 'Phones and consoles', 'ktx pvr'), ...K('texture', 'list', 'Phones and consoles', 'astc basis pkm'), ...K('texture', 'list', 'Krita, GIMP, Affinity', 'kra xcf afphoto'),
+  // sounds and music
+  ...K('audio', 'direct', 'Any engine', 'wav mp3 ogg oga opus flac m4a aac weba'), ...K('audio', 'convert', 'Any engine', 'aif aiff'), ...K('audio', 'list', 'Any engine', 'wma mid midi sf2 sfz'), ...K('audio', 'list', 'Trackers', 'xm s3m it mod', true), ...K('audio', 'list', 'Wwise, FMOD', 'wem bnk bank fsb', true), ...K('audio', 'list', 's&box', 'sound', true), ...K('audio', 'list', 'Source 2', 'vsnd'),
+  ...K('audio', 'list', 'LoopCraft, SoundCraft, Ableton Live, FL Studio, Reaper, Audacity, Cubase, Pro Tools', 'loop loopproj scsession scraft als flp rpp aup3 cpr ptx', true),
 ]);
 export const extOf = f => f.split('.').pop().toLowerCase();
 /** Pictures a browser can show as they are. */
@@ -34,7 +38,7 @@ export const isImage = f => KINDS.get(extOf(f))?.kind === 'texture' || extOf(f) 
 export const converted = f => { const k = KINDS.get(extOf(f)); return k?.kind === 'model' && k.how === 'convert' || extOf(f) === 'ase'; };
 
 export function head(abs, n = 1200) { const fd = fs.openSync(abs, 'r'); try { const b = Buffer.alloc(n), got = fs.readSync(fd, b, 0, n, 0); return b.subarray(0, got); } finally { fs.closeSync(fd); } }
-const model = { kind: 'model', how: 'convert' }, material = { kind: 'material', how: 'convert' }, listed = { kind: 'model', how: 'list' };
+const model = { kind: 'model', how: 'convert' }, material = { kind: 'material', how: 'convert' }, listed = { kind: 'model', how: 'list' }, sound = { kind: 'audio', how: 'list' };
 /** Endings that several programs share. Returns what the file is, or null when it is nothing Lexicon keeps. */
 export function sniff(abs) {
   const x = extOf(abs), b = head(abs), t = b.toString('latin1'), text = !/[\x00-\x08]/.test(t.slice(0, 400));
@@ -63,6 +67,21 @@ export function sniff(abs) {
     case 'mtl': return /"cc\.Material"/.test(t) || /^\s*(<\?xml[^>]*>\s*)?<Material\b/.test(t) ? material : null;
     case 'ase': return b.length > 6 && b.readUInt16LE(4) === 0xa5e0 ? { kind: 'texture', how: 'convert' } : t.includes('*3DSMAX_ASCIIEXPORT') ? model : null;
     case 'uasset': return b.length > 8 && b.readUInt32LE(0) === 0x9e2a83c1 ? { kind: 'model', how: 'picture' } : null;
+    case 'xm': return t.startsWith('Extended Module') ? sound : null;
+    case 's3m': return t.slice(44, 48) === 'SCRM' ? sound : null;
+    case 'it': return t.startsWith('IMPM') ? sound : null;
+    case 'mod': return /^(M[.!]K[.!]|FLT[48]|[468]CHN|\d\dCH)$/.test(t.slice(1080, 1084)) ? sound : null;
+    case 'wem': case 'bank': return /^RIF[FX]/.test(t) ? sound : null;
+    case 'bnk': return t.startsWith('BKHD') ? sound : null;
+    case 'fsb': return t.startsWith('FSB') ? sound : null;
+    case 'sound': return /^\s*\{/.test(t) && /"Sounds"\s*:/.test(fs.readFileSync(abs, 'utf8').slice(0, 20000)) ? sound : null;
+    case 'loop': case 'loopproj': case 'scsession': case 'scraft': return /^(\uFEFF|\xef\xbb\xbf)?\s*\{/.test(t) || t.startsWith('PK\x03\x04') ? sound : null;
+    case 'als': return b[0] === 0x1f && b[1] === 0x8b ? sound : null;
+    case 'flp': return t.startsWith('FLhd') ? sound : null;
+    case 'rpp': return t.startsWith('<REAPER_PROJECT') ? sound : null;
+    case 'aup3': return t.startsWith('SQLite format 3') ? sound : null;
+    case 'cpr': return t.startsWith('RIFF') ? sound : null;
+    case 'ptx': return text ? null : sound;
     default: return KINDS.get(x);
   }
 }
