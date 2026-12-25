@@ -1,8 +1,8 @@
-Lexicon can tell you when a new version is out. It never installs one by itself.
+Lexicon tells you when a new version is out, and the app can install it for you. It never installs one without asking.
 
 ## Checking
 
-- **By itself:** once a day while it is open. When there is a new version, **Check for updates** at the bottom left changes to **Update to** and the number.
+- **By itself:** once a day while it is open. When there is a new version, **Check for updates** at the bottom left changes to **Update to** and the number. The app also shows what changed, with **Update now** and **Update later**. Later hides that for a day.
 - **Whenever you like:** choose **Check for updates**, or run `lexicon updates`.
 
 Either way you see what changed and how to update.
@@ -21,9 +21,11 @@ On a server, set `LEXICON_UPDATES=off`. You can still check by hand.
 
 ## Installing an update
 
-Close Lexicon first, and any agent that uses it.
+**The app:** choose **Update now**. Lexicon downloads the new version and checks it while you keep working. Then it closes, puts the new version in place and opens again. If the new version does not start, the one you had is put back.
 
-**The app:** run the [install command](Getting-Started#install) again. It replaces only the app. Your library is in a folder of its own.
+An agent that uses Lexicon has to be closed first, and Lexicon tells you if one is. You can also close Lexicon and run the [install command](Getting-Started#install) again. Either way only the app is replaced. Your library is in a folder of its own.
+
+For the other ways, close Lexicon first, and any agent that uses it.
 
 **From the code, with git:** run this in the Lexicon folder:
 

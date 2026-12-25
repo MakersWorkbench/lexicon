@@ -1,6 +1,6 @@
 {
   "name": "lexicon",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Lexicon: a game asset library with a 3D viewer, version store, command line, API and MCP server",
   "keywords": [

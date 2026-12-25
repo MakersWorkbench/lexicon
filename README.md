@@ -6,6 +6,10 @@ Lexicon finds every 3D model, sound, piece of music, Blender file, material and 
 
 ![The library](wiki/images/library-dark.webp)
 
+## New in 1.4.0
+
+**Update now.** When a new version is out, the app shows what changed. Choose **Update now** and it downloads the update, closes, and opens again in the new version, or choose **Update later**. If you have 1.3.0 or older, run the install command once more to get this. [How updating works](https://github.com/MakersWorkbench/lexicon/wiki/Updating)
+
 ## New in 1.3.0
 
 **Audio.** Lexicon now keeps the sound effects, music, voices and ambience of your games. Play them in the window, see their waveform and loudness, find the code that plays each one, and get from a game's file back to its master and music project. [How audio works](https://github.com/MakersWorkbench/lexicon/wiki/Audio)

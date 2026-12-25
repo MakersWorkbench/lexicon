@@ -37,7 +37,7 @@ AWS_SECRET_ACCESS_KEY_FILE=/run/secrets/aws_secret
 - It listens only on your own computer, and answers only to the name `localhost`.
 - Web pages from elsewhere cannot make it change anything.
 - **Any program running as you can use it.** That is the same trust as the files in your home folder.
-- It contacts the internet only for the [update check](Updating), and for what you ask: S3, GitHub or a hosted Lexicon.
+- It contacts the internet only for the [update check](Updating), and for what you ask: an update, S3, GitHub or a hosted Lexicon.
 
 ## A hosted Lexicon
 

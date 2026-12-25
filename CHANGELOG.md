@@ -1,5 +1,10 @@
 # Changes
 
+## 1.4.0
+
+- **Update now:** when a new version is out, the app shows what changed, with **Update now** and **Update later**. It downloads and checks the update, closes, and opens again in the new version. If the new version does not start, the one you had is put back
+- The install commands keep the version you have until the new one is in place
+
 ## 1.3.0
 
 - **Audio:** sound effects, music, voices and ambience are kept, versioned, tagged and searched like everything else. Play them in the window, see their waveform, length and loudness, and find where the code plays each one. What a game plays is linked to its master and its music project

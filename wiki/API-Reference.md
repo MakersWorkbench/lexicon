@@ -32,6 +32,7 @@ All of these start with `/api/v1`.
 | GET | `/guide` | [How Lexicon works](#guide) |
 | GET | `/updates` | [Check for updates](#update_check) |
 | PUT | `/updates` | [Automatic update checks](#update_auto) |
+| POST | `/updates/install` | [Install an update](#update_install) |
 | GET | `/problems` | [Problems](#problems) |
 | GET | `/activity` | [Recent activity](#activity) |
 | GET | `/deleted` | [Deleted assets](#deleted) |
@@ -835,6 +836,17 @@ POST /api/v1/ops/update_check
 | Option | Takes | About |
 | --- | --- | --- |
 | `remembered` | yes or no | Give the last answer without asking GitHub again. Default: `false`. |
+
+### update_install
+
+Downloads the newest Lexicon, checks it, closes Lexicon, puts the new version in place and opens it again. The library is not touched. Only the open window of the installed app can do this. **Replaces or removes something.** Local Lexicon only.
+
+```
+POST /api/v1/updates/install
+POST /api/v1/ops/update_install
+```
+
+No options.
 
 ### update_auto
 

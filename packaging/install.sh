@@ -24,7 +24,12 @@ main() {
   if command -v sha256sum >/dev/null; then got=$(sha256sum "$tmp/$name" | cut -d' ' -f1); else got=$(shasum -a 256 "$tmp/$name" | cut -d' ' -f1); fi
   if [ -z "$want" ] || [ "$want" != "$got" ]; then die "The download is damaged. Nothing was changed. Try again."; fi
   echo "Unpacking..."; tar -xzf "$tmp/$name" -C "$tmp"
-  mkdir -p "$(dirname "$dir")"; rm -rf "$dir"; mv "$tmp/$top" "$dir"
+  # The version you had is kept until the new one is in place.
+  if [ -e "$dir.old" ] && [ ! -f "$dir.old$inner/app/app.json" ]; then die "$dir.old already holds something else. Nothing was changed."; fi
+  mkdir -p "$(dirname "$dir")"; rm -rf "$dir.new" "$dir.old"; mv "$tmp/$top" "$dir.new"
+  if [ -e "$dir" ]; then mv "$dir" "$dir.old"; fi
+  if ! mv "$dir.new" "$dir"; then if [ -e "$dir.old" ]; then mv "$dir.old" "$dir"; fi; die "The new version could not be put in place. Nothing was changed."; fi
+  rm -rf "$dir.old"
 
   mkdir -p "$HOME/.local/bin"
   if [ ! -e "$HOME/.local/bin/lexicon" ] || [ -L "$HOME/.local/bin/lexicon" ]; then ln -sf "$dir$inner/bin/lexicon" "$HOME/.local/bin/lexicon"; fi

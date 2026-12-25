@@ -15,7 +15,7 @@ const can = n => caps.has(n);
 function toast(text, bad, act) { const t = h('div', { class: `toast${bad ? ' bad' : ''}` }, text, act && h('button', { onclick: () => { t.remove(); act[1](); } }, act[0])); $('#toasts').append(t); setTimeout(() => t.remove(), bad ? 9000 : 5000); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove(); }
 const doing = f => async (...a) => { try { return await f(...a); } catch (e) { toast(e.message, true); } };
 /** A question or small form. Resolves to the form's values, or null. */
-function ask(title, body, yes = 'Save', bad) { const d = $('#ask'); return new Promise(ok => { const f = h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); d.onclose = null; d.close(); ok(v); } }, h('h2', {}, title), body, h('footer', {}, h('button', { class: 'btn', type: 'button', onclick: () => d.close() }, 'Cancel'), h('button', { class: `btn ${bad ? 'bad' : 'go'}` }, yes))); fill(d, f); d.onclose = () => ok(null); d.showModal(); }); }
+function ask(title, body, yes = 'Save', bad, no = 'Cancel') { const d = $('#ask'); return new Promise(ok => { const f = h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); d.onclose = null; d.close(); ok(v); } }, h('h2', {}, title), body, h('footer', {}, h('button', { class: 'btn', type: 'button', onclick: () => d.close() }, no), h('button', { class: `btn ${bad ? 'bad' : 'go'}` }, yes))); fill(d, f); d.onclose = () => ok(null); d.showModal(); }); }
 const copy = async (t, what) => { await navigator.clipboard.writeText(t); toast(`${what} copied`); };
 
 // ---- where we are: everything lives in the address, so Back works and links can be shared
@@ -46,11 +46,45 @@ function nav() {
 }
 const themeName = () => { $('#theme').textContent = document.documentElement.dataset.theme === 'dark' ? 'Switch to light' : 'Switch to dark'; };
 $('#theme').onclick = () => { localStorage.theme = document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; themeName(); };
-const updates = async () => { const u = await op('update_check', { remembered: true }), b = $('#update'); b.textContent = u.available ? `Update to ${u.latest}` : 'Check for updates'; b.classList.toggle('new', u.available); };
+const updates = async () => {
+  const u = await op('update_check', { remembered: true }), b = $('#update'); b.textContent = u.available ? `Update to ${u.latest}` : 'Check for updates'; b.classList.toggle('new', u.available);
+  if (u.result && localStorage.updateSeen !== String(u.result.at)) { localStorage.updateSeen = u.result.at; if (u.result.ok) toast(`Lexicon is updated to ${u.result.version}`); else { localStorage.updateLater = JSON.stringify({ version: u.latest, until: Date.now() + 864e5 }); toast(u.result.problem, true); } return; }
+  // Offered by itself only where one press is enough, never over something you are doing, and not again for a day after Update later.
+  let later = {}; try { later = JSON.parse(localStorage.updateLater || '{}'); } catch { /* not ours */ }
+  const busy = $('#ask').open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName); if (u.available && u.install && can('update_install') && !busy && !(later.version === u.latest && Date.now() < later.until)) offer(u);
+};
+const news = u => [h('p', {}, `You have ${u.current}.`), u.changes && h('div', { class: 'doc', style: 'font-size:14px;max-height:34vh;overflow:auto' }, markdown(u.changes))];
+const offer = doing(async (u, extra) => {
+  const answer = ask(`Lexicon ${u.latest} is available`, [news(u), h('p', { class: 'soft' }, 'Lexicon downloads the update, then closes and opens again. Your library is not touched.'), u.url && h('p', {}, h('a', { href: u.url, target: '_blank', rel: 'noopener' }, 'Open the release')), extra], 'Update now', false, 'Update later');
+  // It can open while you type, so a stray Enter must not start an update.
+  $('#ask footer button').focus(); const ok = await answer;
+  if (!ok) { localStorage.updateLater = JSON.stringify({ version: u.latest, until: Date.now() + 864e5 }); return; } await update(u);
+});
+/** Runs the update and stays open through the restart. */
+async function update(u) {
+  for (;;) {
+    let problem; try { await op('update_install'); problem = await follow(u); } catch (e) { problem = e.message; }
+    if (!await ask('Lexicon was not updated', h('p', {}, problem), 'Try again', false, 'Update later')) { localStorage.updateLater = JSON.stringify({ version: u.latest, until: Date.now() + 864e5 }); return; }
+  }
+}
+async function follow(u) {
+  const d = $('#ask'), text = h('p', { role: 'status' }, 'Getting ready'), bar = h('progress', { max: 1, style: 'width:100%;accent-color:var(--accent)' }), stay = e => e.preventDefault(), begun = Date.now(); fill(d, h('h2', {}, `Updating to ${u.latest}`), text, bar); d.onclose = null; d.addEventListener('cancel', stay); if (!d.open) d.showModal();
+  const say = (t, n) => { if (text.textContent !== t) text.textContent = t; if (n == null) bar.removeAttribute('value'); else bar.value = n; }; let gone = 0;
+  try {
+    for (;;) {
+      await new Promise(r => setTimeout(r, 700)); let n; try { n = await op('update_check', { remembered: true }); } catch { gone ||= Date.now(); say(Date.now() - gone > 120000 ? 'This is taking longer than usual. You can close this window and open Lexicon again.' : 'Opening the new version'); continue; }
+      if (n.started !== u.started) { location.reload(); await new Promise(() => {}); }
+      const w = n.installing; if (w?.problem) return w.problem; if (!w) return 'The update stopped. Try again.';
+      if (w.stage === 'download') say(`Downloading, ${Math.round((w.done || 0) * 100)}%`, w.done || 0); else say(w.stage === 'unpack' ? 'Unpacking' : w.stage === 'restart' ? 'Closing the old version' : 'Getting ready');
+    }
+  } finally { d.removeEventListener('cancel', stay); d.close(); }
+}
 $('#update').onclick = doing(async () => {
-  const b = $('#update'); b.disabled = true; b.textContent = 'Checking for updates'; let u; try { u = await op('update_check'); } finally { b.disabled = false; await updates(); }
+  const b = $('#update'); b.disabled = true; b.textContent = 'Checking for updates'; let u; try { u = await op('update_check'); } finally { b.disabled = false; }
+  b.textContent = u.available ? `Update to ${u.latest}` : 'Check for updates'; b.classList.toggle('new', u.available);
   const title = u.available ? `Lexicon ${u.latest} is available` : u.problem ? 'Could not check for updates' : u.note ? 'No updates' : 'You have the newest version', auto = can('update_auto') && h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:16px' }, h('input', { type: 'checkbox', checked: u.automatic, onchange: doing(async e => { await op('update_auto', { on: e.target.checked }); toast(e.target.checked ? 'Lexicon checks once a day' : 'Lexicon checks only when you ask'); }) }), 'Check once a day by itself');
-  const ok = await ask(title, [h('p', {}, u.available ? `You have ${u.current}.` : u.problem ? `${u.problem}. You have ${u.current}.` : `${u.note ? `${u.note}. ` : ''}You have ${u.current}.`), u.available && u.changes && h('div', { class: 'doc', style: 'font-size:14px;max-height:34vh;overflow:auto' }, markdown(u.changes)), u.available && [h('p', { style: 'font-weight:600;margin-bottom:4px' }, 'To update'), h('ol', { style: 'margin-top:0' }, u.steps.map(s => h('li', {}, /^(git|npm) /.test(s) ? h('code', {}, s) : s)))], auto], u.available && u.url ? 'Open the release' : 'Done'); if (ok && u.available && u.url) window.open(u.url, '_blank', 'noopener');
+  if (u.available && u.install && can('update_install')) return offer(u, auto);
+  const ok = await ask(title, [u.available ? news(u) : h('p', {}, u.problem ? `${u.problem}. You have ${u.current}.` : `${u.note ? `${u.note}. ` : ''}You have ${u.current}.`), u.available && [h('p', { style: 'font-weight:600;margin-bottom:4px' }, 'To update'), h('ol', { style: 'margin-top:0' }, u.steps.map(s => h('li', {}, /^(git|npm) /.test(s) ? h('code', {}, s) : s)))], auto], u.available && u.url ? 'Open the release' : 'Done'); if (ok && u.available && u.url) window.open(u.url, '_blank', 'noopener');
 });
 async function facts() { info = await op('overview'); const [a, b, v, d] = await Promise.all([op('search', { category: ['livery', 'blank livery'], limit: 1 }), op('search', { has: 'skins', limit: 1 }), op('vaults'), op('search', { downloaded: true, limit: 1 }), updates()]); info.downloaded = d.total; info.vaults = v.items; info.noteTags = v.tags; info.liveries = a.total; info.skinned = b.total; nav(); }
 

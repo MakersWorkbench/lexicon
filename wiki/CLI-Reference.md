@@ -796,6 +796,16 @@ lexicon update-check [options]
 | --- | --- | --- |
 | `--remembered` | yes or no | Give the last answer without asking GitHub again. Default: `false`. |
 
+### update-install
+
+Downloads the newest Lexicon, checks it, closes Lexicon, puts the new version in place and opens it again. The library is not touched. Only the open window of the installed app can do this. **Replaces or removes something.** Local Lexicon only.
+
+```
+lexicon update-install
+```
+
+No options.
+
 ### update-auto
 
 Turns the daily check for a newer Lexicon on or off. Local Lexicon only.

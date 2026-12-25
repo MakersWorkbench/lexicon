@@ -23,8 +23,15 @@
     $new = "$dir.new"; if (Test-Path $new) { Remove-Item $new -Recurse -Force }; New-Item -ItemType Directory $new | Out-Null
     & "$env:SystemRoot\System32\tar.exe" -xf "$tmp\$name" -C $new
     if ($LASTEXITCODE) { throw 'The download could not be unpacked. Nothing was changed.' }
-    if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
-    Move-Item "$new\Lexicon" $dir; Remove-Item $new
+    # The version you had is kept until the new one is in place.
+    $old = "$dir.old"
+    if (Test-Path $old) { if (-not (Test-Path "$old\app\app.json")) { throw "$old already holds something else. Nothing was changed." }; Remove-Item $old -Recurse -Force }
+    if (Test-Path $dir) { try { Rename-Item $dir (Split-Path $old -Leaf) } catch { Remove-Item $new -Recurse -Force -ErrorAction SilentlyContinue; throw "$dir is in use. Close Lexicon and any window open in that folder, and run this again. Nothing was changed." } }
+    for ($i = 1; ; $i++) {
+      try { Move-Item "$new\Lexicon" $dir; break }
+      catch { if ($i -lt 10) { Start-Sleep -Milliseconds 500; continue }; if (Test-Path $old) { Rename-Item $old (Split-Path $dir -Leaf) }; throw }
+    }
+    Remove-Item $new; if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
   } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 
   if (-not $env:LEXICON_PLAIN) {

@@ -85,6 +85,18 @@ jobs:
           sh dist/install.sh
           test -f "$HOME/Lexicon/data/lexicon.db"
           lexicon search --limit 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Update now, from the app itself
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) app="$LOCALAPPDATA/Programs/Lexicon";;
+            macOS) app=/Applications/Lexicon.app;;
+            *) app="$HOME/.local/share/lexicon-app";;
+          esac
+          node packaging/try-update.js "$app" dist
   publish:
     if: github.ref_type == 'tag'
     needs: install
