@@ -12,7 +12,9 @@ Lexicon finds every 3D model, Blender file, material and texture in your game fo
 - **Know what depends on what.** Every line of code, scene, model and material that uses an asset.
 - **Go back.** Each change to an asset is stored. Compare two versions side by side, or restore one.
 - **Keep the working code too.** A booth, machine or character is stored with the code that runs it, so you can go back to how it played or [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Playables).
+- **Keep whole maps.** A city or a canyon is stored with its sources, licenses and build files, so you can [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Maps).
 - **Find it.** Every asset is tagged automatically, and search understands typos and synonyms. Add your own tags, collections, statuses and notes.
+- **Keep track of downloads.** Bought and free assets have their own place, with their source and license, and Lexicon shows which of them your games use.
 - **Keep your notes close.** Search your Obsidian vaults beside your assets.
 - **Work with agents.** An MCP server lets Claude Code and others search, look at, tag and version assets. They can ask Lexicon how it works, too.
 - **Script it.** The `lexicon` command and REST API do everything the window does.

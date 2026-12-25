@@ -27,6 +27,25 @@ Choose the project's own folder, the one you open in the engine. Most need nothi
 | CryEngine, O3DE, jMonkeyEngine | The project folder | Compiled models are listed without a picture. Their source models show in 3D |
 | Everything else | The project folder | |
 
+## Downloaded assets
+
+Keep assets you bought or got for free apart from your own. In the window, choose **Add** beside Downloaded, and give a name and the folder. Unzip packs first. Where it came from and the license are optional, and are shown with every asset in the pack. Or:
+
+```
+lexicon project-add "C:/Assets/City Pack" "City Pack" --downloaded --from "https://example.com/city-pack" --license "CC0"
+```
+
+**All downloaded** shows everything that came from somewhere else, in packs and in games. An asset in a game counts as downloaded when:
+
+- it is the same file as one in a pack you added. Its page then names the pack and its license
+- it is in a folder with a name such as `third-party`, `marketplace`, `downloaded`, `megascans`, `polyhaven`, `kenney` or `quaternius`
+- it is in a folder the game's `downloaded` setting names, such as `["Assets/Store/**"]`
+- you gave it the tag `downloaded`
+
+A file that was changed after it was copied is no longer the same file, so tag it or name its folder. The buttons under the search bar switch between **Downloaded** and **Your own**.
+
+Lexicon does not report assets in a pack as unused, duplicated or without a Blender file. The license is what you typed: check the store's own terms before you publish.
+
 ## Change a game's settings
 
 Settings are in `config.json` in the Lexicon folder. Edit it with any text editor. Lexicon picks up the change by itself; run `lexicon scan` to apply it at once.
@@ -66,9 +85,11 @@ Use `/` in paths, on Windows too. Everything except `root` is relative to the ga
 | `ignore` | Patterns to leave out |
 | `assetRoot` | The folder that asset paths in your code start from, such as `Assets` in s&box |
 | `categories` | Your game's own words for its [categories](Search-and-Tags#categories) |
+| `downloaded` | `true` when the folder is a pack of [downloaded assets](#downloaded-assets). For a game, patterns for the folders that hold some, or `false` to stop Lexicon guessing from folder names |
+| `from`, `license` | For a pack: where it came from, and its license |
 | `skins` | Rules that say which textures a model can wear. See [Skins and Liveries](Skins-and-Liveries#a-rule-for-texture-files) |
 | `kits` | Patterns for files that hold a set of separate pieces. The viewer spreads them out |
-| `playables` | Your corrections to its [playables](Playables#make-or-correct-one). Each has an `entry` file, and may have `title`, `add`, `leave`, `picture`, `hide`, and `variant` when one file runs two |
+| `playables` | Your corrections to its [playables](Playables#make-or-correct-one). Each has an `entry` file, and may have `title`, `add`, `leave`, `picture`, `hide`, `variant` when one file runs two, and `map` with the facts of a [map](Maps) |
 | `facing` | Turns models that face the wrong way, such as `{ "models/cars/**": 180 }`, in degrees |
 | `robloxIds` | A JSON file of model names and their Roblox asset ids |
 | `adapter` | A small script for games that keep looks in code. See below |

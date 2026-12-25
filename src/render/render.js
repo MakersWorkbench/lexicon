@@ -6,6 +6,7 @@ import { all, get, run } from '../core/db.js';
 import { HOSTED } from '../core/config.js';
 import { ensure, putBuffer, sha } from '../core/store.js';
 import { need, rows, viewOf } from '../core/library.js';
+import { isPack } from '../core/playable.js';
 import { WEB } from '../scan/kinds.js';
 
 const LOOK = 6; // raise when the renderer's look changes, so pictures are made again
@@ -33,9 +34,10 @@ const un = d => Buffer.from(d.split(',')[1], 'base64');
 
 function keyOf(r) { if (r.kind === 'texture' && (WEB.has(r.ext) || r.ext === 'ktx2')) return sha(JSON.stringify([LOOK, r.hash])); const v = viewOf(r); if (v?.kind === 'texture') return sha(JSON.stringify([LOOK, v.file.hash])); return v && sha(JSON.stringify([LOOK, v])); }
 /** Assets whose picture is missing or out of date. */
-export function pendingPictures(pid) {
-  const have = new Map(all('SELECT asset,key FROM thumbs').map(t => [t.asset, t.key])), out = []; for (const r of rows().values()) { if ((pid && r.project !== pid) || r.kind === 'playable') continue; let k; try { k = keyOf(r); } catch { continue; } if (k && have.get(r.id) !== k) out.push([r, k]); }
-  const rank = { model: 0, blend: 1, material: 2, texture: 3 }; return out.sort((a, b) => rank[a[0].kind] - rank[b[0].kind]);
+/** What still needs a picture. Pauses often, so the window is answered while a large library is gone through. */
+export async function pendingPictures(pid) {
+  const have = new Map(all('SELECT asset,key FROM thumbs').map(t => [t.asset, t.key])), out = []; let t = performance.now(); for (const r of rows().values()) { if (performance.now() - t > 20) { await new Promise(setImmediate); t = performance.now(); } if ((pid && r.project !== pid) || (isPack(r) && !r.meta.map?.pictures?.length)) continue; let k; try { k = keyOf(r); } catch { continue; } if (k && have.get(r.id) !== k) out.push([r, k]); }
+  const rank = { map: 0, model: 0, blend: 1, material: 2, texture: 3 }; return out.sort((a, b) => rank[a[0].kind] - rank[b[0].kind]);
 }
 async function picture(r, key) {
   const save = o => run('INSERT OR REPLACE INTO thumbs VALUES(?,?,?,?,?,?,?,?)', r.id, key, o.still || null, o.turn || null, o.large || null, o.skins ? JSON.stringify(o.skins) : null, o.info ? JSON.stringify(o.info) : null, o.error || null);
@@ -48,7 +50,7 @@ async function picture(r, key) {
 let working = null;
 export function pictures({ project, say = () => {} } = {}) {
   if (HOSTED) return Promise.resolve(0); if (working) return working;
-  return working = (async () => { const l = pendingPictures(project); let i = 0, done = 0; const flat = l.filter(([r]) => { const v = viewOf(r); return v?.kind === 'texture' && WEB.has(v.file.ext); }), deep = l.filter(x => !flat.includes(x)); const step = async ([r, k]) => { await picture(r, k); if (++done % 100 === 0 || done === l.length) say(`${done} of ${l.length} pictures`); };
+  return working = (async () => { const l = await pendingPictures(project); let i = 0, done = 0; const flat = l.filter(([r]) => { const v = viewOf(r); return v?.kind === 'texture' && WEB.has(v.file.ext); }), deep = l.filter(x => !flat.includes(x)); const step = async ([r, k]) => { await picture(r, k); if (++done % 100 === 0 || done === l.length) say(`${done} of ${l.length} pictures`); };
     await Promise.all([...[deep.filter(([r]) => ['model', 'blend'].includes(r.kind)), deep.filter(([r]) => ['material', 'texture'].includes(r.kind))].map(async q => { for (const x of q) await step(x); }), ...Array.from({ length: 4 }, async () => { while (i < flat.length) await step(flat[i++]); })]); return l.length; })().finally(() => { working = null; });
 }
 

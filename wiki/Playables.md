@@ -78,6 +78,10 @@ Your corrections are kept in `config.json`, under `playables` in the [game's set
 
 The check knows the common kinds of key, not every secret. See [Security and Secrets](Security-and-Secrets).
 
+## Places
+
+If a playable is a whole place, such as a city or a canyon, choose **Make it a map** on its **Code** tab. A map also keeps where it is, its sources and licenses, and how it was built. See [Maps](Maps).
+
 ## What it does not do
 
 You cannot play a playable inside Lexicon. You see its model, read its code, and run it in your game.

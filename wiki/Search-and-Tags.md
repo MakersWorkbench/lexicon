@@ -16,14 +16,14 @@ Press `/` and type. Search looks at names, tags, folders, part names, material n
 | `"paper punch"` | Exactly that phrase |
 | `truck -wheel` | Trucks, without anything that mentions a wheel |
 | `tag:vehicle` | Anything with that tag |
-| `kind:model` | One kind: `model`, `playable`, `blender`, `material` or `texture` |
+| `kind:model` | One kind: `model`, `playable`, `map`, `blender`, `material` or `texture` |
 | `game:storm` | One game, by any part of its name |
 | `category:building` | One category |
 | `status:approved` | One status |
 | `format:glb` | One file type |
 | `part:wheel` | Models with a part of that name |
 | `material:chrome` | Models with a material of that name |
-| `is:unused` | Also `is:used`, `is:favorite`, `is:animated` |
+| `is:unused` | Also `is:used`, `is:favorite`, `is:animated`, `is:downloaded` |
 
 Mix them: `tag:vehicle -tanker kind:model`.
 
@@ -45,7 +45,9 @@ Automatic tags follow the asset. If a model gains an animation, it gains the tag
 
 ## Categories
 
-Lexicon also gives most assets one category, such as vehicle, character, building, nature, weapon, furniture or prop. It works this out from names and folders. To teach it your game's own words, use `categories` in [Adding Games](Adding-Games#every-setting-for-a-game).
+Lexicon also gives most assets one category, such as vehicle, character, building, nature, weapon, furniture or prop. It works this out from names and folders. To teach it your game's own words, use `categories` in [Adding Games](Adding-Games#every-setting-for-a-game), then scan the game again.
+
+In the window, **Categories** in the list on the left shows them for whatever you are looking at. **Uncategorized** holds the rest.
 
 ## Narrowing and sorting
 

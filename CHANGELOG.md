@@ -1,5 +1,13 @@
 # Changes
 
+## 1.3.0
+
+- **Maps:** keep a whole place from a game, such as a city or a canyon, with its land, models, textures and code, its sources and licenses, and how it was built. Copy it to another game with its credits and a list of what to connect
+- **Categories** in the list on the left, for whatever you are looking at, with everything Lexicon could not place under **Uncategorized**
+- **Downloaded:** a place for assets you bought or downloaded, with their source and license. Files in your games that came from a pack are recognized
+- The window keeps answering while Lexicon scans
+- A playable's category follows the game's own words first
+
 ## 1.2.0
 
 **Playables: models together with their working code.** Lexicon now finds the booths, machines, characters and vehicles in your games, and keeps each one's models, textures, sounds, code, rules and tests together.

@@ -8,7 +8,7 @@ Lexicon stores a copy of every version of every asset, by itself. You can look a
 - **Git history:** earlier commits of the same file, when the game is in git.
 - **Old builds:** folders you list as `history` in the game's [settings](Adding-Games).
 
-A version holds everything the asset needs. If a model's texture changes, the model gets a new version too. The same file is only ever stored once, however many versions use it. A [playable](Playables) is versioned with its code, so a changed rule is a new version too.
+A version holds everything the asset needs. If a model's texture changes, the model gets a new version too. The same file is only ever stored once, however many versions use it. A [playable](Playables) is versioned with its code, so a changed rule is a new version too. So is a [map](Maps), with the files that built it.
 
 ## Look and compare
 

@@ -4,8 +4,10 @@ The window has a list on the left, a search bar at the top, and your assets as p
 
 ## The list on the left
 
-- **Library:** models, [playables](Playables), Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
+- **Library:** models, [playables](Playables), [maps](Maps), Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
+- **Categories:** what the assets on this page show, such as vehicles, buildings and props. Choose one to see only those, and choose it again to see everything. The list follows what you are looking at, so in one game it shows that game's categories. **Uncategorized** holds what Lexicon could not place. See [Categories](Search-and-Tags#categories).
 - **Games:** one entry for each game. **Add** beside the heading adds another.
+- **Downloaded:** assets you bought or downloaded, apart from your games. **Add** beside the heading adds a folder of them. See [Downloaded Assets](Adding-Games#downloaded-assets).
 - **Collections:** sets you make yourself. See [Organizing](Organizing).
 - **Tags:** the tags people and agents have added.
 - **Notes:** your Obsidian vaults. See [Notes and Obsidian](Notes-and-Obsidian).
@@ -38,7 +40,8 @@ With assets selected, a bar offers **Tag**, **Add to collection**, **Status**, *
 The viewer is on the left. See [Viewing Assets](Viewing-Assets). On the right are the tabs:
 
 - **Details:** triangles, vertices, draw calls, dimensions, file, dates, tags, collections, notes, Blender source, materials and textures.
-- **Code** and **Connect:** for [playables](Playables), its files and what it needs.
+- **Place:** for [maps](Maps), where it is, its sources and licenses, and how it was built.
+- **Code** and **Connect:** for [playables](Playables) and maps, its files and what it needs.
 - **Used in:** code lines, scenes and other assets that use it. See [Where an Asset Is Used](Where-an-Asset-Is-Used).
 - **Parts:** each part of the model. Choose one to see it alone.
 - **Versions:** every stored version. See [Versions](Versions).

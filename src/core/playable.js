@@ -8,7 +8,11 @@ import { list, pick } from './versions.js';
 const TEXT = /\.(m?[jt]sx?|c[jt]s|vue|svelte|luau?|cs|gd|py|rs|c|cc|cpp|cxx|h|hh|hpp|prefab|tscn|json5?|jsonc|csv|txt|md|xml|ya?ml|toml|ini|css|s[ac]ss|html?|glsl|vert|frag|wgsl|hlsl|shader|gdshader|fx|tres|vmdl|vmat|gltf|svg|obj|mtl)$/i;
 export const isText = f => TEXT.test(f);
 /** Files that are code or data, as opposed to art and sound. These leave this computer only when someone asks for it. */
-export const isWork = f => ['code', 'data', 'test'].includes(f.role);
+export const isWork = f => ['code', 'data', 'test', 'recipe'].includes(f.role);
+/** Playables and maps: many files kept together, with the code that runs them. */
+export const isPack = r => r?.kind === 'playable' || r?.kind === 'map';
+/** The files that go into another game. What a map was built with, and its pictures, stay behind unless asked for. */
+export const travels = (files, recipe) => recipe ? files : files.filter(f => !['recipe', 'picture'].includes(f.role));
 /** Stored code and data that holds a key, in any version: fingerprint to path. These never leave this computer. */
 export function withKeys() { const seen = new Set(), out = new Map(); for (const v of all("SELECT files FROM versions WHERE asset LIKE '%:~play/%'")) for (const f of JSON.parse(v.files)) if (isWork(f) && !seen.has(f.hash)) { seen.add(f.hash); if (has(f.hash) && secretsIn(fs.readFileSync(blobPath(f.hash), 'latin1')).length) out.set(f.hash, f.path); } return out; }
 const now = r => { const l = list(r.id); return l.find(v => v.hash === r.hash) || l[0]; };
@@ -52,7 +56,12 @@ export function connect(r) {
 }
 /** The same as a page to go with a copy. */
 export function connectText(r, v) {
-  const c = connect(r), o = [`# ${r.title}: what to connect`, '', `Copied from ${r.project}${v?.n ? `, version ${v.n}` : ''}. The files keep the folders they had beside each other, so they still find one another.`, ''], add = (t, l) => { if (l.length) o.push(`## ${t}`, '', ...l, ''); };
+  const c = connect(r), m = r.meta.map, o = [`# ${r.title}: what to connect`, '', `Copied from ${r.project}${v?.n ? `, version ${v.n}` : ''}. The files keep the folders they had beside each other, so they still find one another.`, ''], add = (t, l) => { if (l.length) o.push(`## ${t}`, '', ...l, ''); };
+  if (m) {
+    add('The place', [['Where', m.place], ['Size', m.size], ['Scale', m.scale]].filter(x => x[1]).map(([k, t]) => `- ${k}: ${t}`));
+    add('Credits and licenses', m.sources?.length ? ['Keep these with the map. Where a credit is given, show it to players.', '', ...m.sources.map(s => `- ${s.what}: ${s.url ? `[${s.from}](${s.url})` : s.from}. License: ${s.license || 'not known, so check before you publish'}.${s.credit ? ` Credit: "${s.credit}"` : ''}`)] : ['No sources are written down for this map. Check where its data came from before you publish.']);
+    add('Good to know', (m.tips || []).map(t => `- ${t}`));
+  }
   add('Start it', [...c.start.map(s => `- \`${s}\``), ...(c.calledFrom.length ? ['', 'The game it came from does it like this:', '', ...c.calledFrom.map(x => `- \`${x.file}:${x.line}\`: \`${x.text.replaceAll('`', "'")}\``)] : [])]);
   add('Install', c.packages.map(p => `- ${p.name}${p.version ? ` ${p.version}` : ''}`)); add('It expects', c.expects.map(x => `- ${x}`));
   add('Shared with the rest of that game', c.shared.length ? ['These came along because the code uses them. If your game has its own, such as a wallet or a score list, change the code to use yours.', '', ...c.shared.map(x => `- \`${x.file}\`${x.games ? `, used by ${x.games} games` : ''}`)] : []);

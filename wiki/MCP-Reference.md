@@ -12,12 +12,12 @@ No options.
 
 ### search
 
-Find models, playables (a booth, machine or character together with its working game code), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing.
+Find models, playables (a booth, machine or character together with its working game code), maps (a whole place with its land, buildings and code), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k or normal map. All filters combine. Changes nothing.
 
 | Option | Takes | About |
 | --- | --- | --- |
-| `query` | text | Words, a "quoted phrase", -word to leave out, or a field: tag: kind: game: category: status: format: part: material: is:used\|unused\|favorite\|animated |
-| `kind` | any of `playable`, `model`, `blend`, `material`, `texture` |  |
+| `query` | text | Words, a "quoted phrase", -word to leave out, or a field: tag: kind: game: category: status: format: part: material: is:used\|unused\|favorite\|animated\|downloaded |
+| `kind` | any of `map`, `playable`, `model`, `blend`, `material`, `texture` |  |
 | `project` | list | Project ids |
 | `category` | list | Such as vehicle, character, nature, building, livery, blank livery, texture set |
 | `usage` | `used`, `unused` |  |
@@ -27,13 +27,14 @@ Find models, playables (a booth, machine or character together with its working 
 | `favorite` | yes or no |  |
 | `slot` | text | Texture type: color, normal, rough, metal, ao, height |
 | `has` | `skins`, `versions`, `animation` |  |
+| `downloaded` | yes or no | true for assets that were bought or downloaded, false for your own |
 | `sort` | `name`, `newest`, `changed`, `largest`, `triangles` |  |
 | `limit` | whole number, from 1, up to 1000 | Default: `40`. |
 | `offset` | whole number, from 0 | Default: `0`. |
 
 ### get
 
-Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a playable: every file it is made of, and what it needs from the game around it. Changes nothing.
+Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a playable: every file it is made of, and what it needs from the game around it. For a map also: where it is, its size, its sources and licenses, and how it was built. Changes nothing.
 
 | Option | Takes | About |
 | --- | --- | --- |
@@ -80,7 +81,7 @@ Answers questions about using Lexicon from its own guide: every feature, setting
 
 ### code
 
-The game code, rules and data of a playable, now or at an earlier version. Leave out the file for a list. Anything that looks like a key is hidden. Changes nothing.
+The game code, rules and data of a playable or map, now or at an earlier version. Leave out the file for a list. Anything that looks like a key is hidden. Changes nothing.
 
 | Option | Takes | About |
 | --- | --- | --- |
@@ -200,9 +201,35 @@ Lexicon finds playables by following the code that uses a model. Use this to mak
 | `leave` | list | Files to leave out of it |
 | `picture` | text | Path of the model to show it by, or "auto" |
 
+### map_save
+
+A map is a place from a game kept whole: its land, buildings, models, textures and code, where it is, where its data came from and under which license, and how it was built. Give the id of a playable to turn it into a map, or a project and the code file that draws the place. Lexicon then follows everything it uses, including files whose names the code puts together while it runs. What you leave out of the call stays as it was; an empty text or list takes it away. Local Lexicon only.
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` | text | A map to correct, or a playable to turn into a map |
+| `project` | text | To make a new one: the game |
+| `entry` | text | To make a new one: the code file that draws the place, such as src/tokyo.ts |
+| `title` | text, at most 120 characters | Its name |
+| `about` | text, at most 1000 characters | What it is, in a sentence or two |
+| `setting` | text, at most 40 characters | Its category, such as city, canyon, mountain, sky or interior |
+| `place` | text, at most 200 characters | Where it is in the world, or "made up" |
+| `size` | text, at most 200 characters | How large it is, such as "5 by 7.4 km" |
+| `scale` | text, at most 200 characters | What one unit is, and whether it is true to size |
+| `sources` | list of objects, at most 60 | Where its data and art came from. Each has: `what` (What was taken, such as ground heights), `from` (Who made it), `url`, `license`, `credit` (The words the license asks you to show). |
+| `recipe` | list, at most 60 | Files that build it, as paths or patterns such as art/tokyo/*.py. Start one with ! to leave files out |
+| `steps` | list, at most 60 | How to build it again, in order |
+| `raw` | list of objects, at most 30 | Large source data that is listed with its size but not stored. Each has: `path`, `get` (How to fetch it again). |
+| `credits` | list, at most 30 | Credit and license files. They always go along with a copy |
+| `pictures` | list, at most 30 | Pictures of it inside the game folder. The first one is its cover |
+| `tips` | list, at most 30 | What someone should know to use it in another game |
+| `add` | list | Files to count as part of it |
+| `leave` | list | Files to leave out of it |
+| `plain` | yes or no | Turn it back into a playable, and forget the facts above |
+
 ### playable_hide
 
-Takes a playable out of the library when Lexicon was wrong to make one. The game files, the models and its stored versions stay. playable_save with the same entry brings it back. Local Lexicon only.
+Takes a playable or map out of the library when Lexicon was wrong to make one. The game files, the models and its stored versions stay. playable_save with the same entry brings it back. Local Lexicon only.
 
 | Option | Takes | About |
 | --- | --- | --- |
@@ -276,17 +303,19 @@ Saves an asset, with the textures it needs, as a file in a folder you name. Neve
 | `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
 | `folder` (required) | text | Folder to save in |
 | `version` | whole number |  |
+| `recipe` | yes or no | For a map: also the files it was built with, and its pictures. Default: `false`. |
 
 ### copy_to_project
 
-Copies an asset and the textures it needs into a folder of another project. A playable brings all its code, models and sounds, and the reply lists what still has to be connected there. Never overwrites: if a different file is already there, nothing is copied. Local Lexicon only.
+Copies an asset and the textures it needs into a folder of another project. A playable brings all its code, models and sounds, and the reply lists what still has to be connected there. A map brings its whole place, with a page of its credits and licenses. Never overwrites: if a different file is already there, nothing is copied. Local Lexicon only.
 
 | Option | Takes | About |
 | --- | --- | --- |
 | `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
 | `project` (required) | text | Project id, such as my-game |
-| `folder` (required) | text | Folder inside that project |
+| `folder` (required) | text | Folder inside that project; . is the project itself |
 | `version` | whole number |  |
+| `recipe` | yes or no | For a map: also bring the files it was built with, and its pictures. Default: `false`. |
 
 ### open
 
@@ -534,7 +563,7 @@ Reads new Blender files and draws any picture or turntable that is missing or ou
 
 ### project_add
 
-Adds a game folder to the library and scans it. Lexicon only reads it. Local Lexicon only.
+Adds a game folder to the library and scans it. Set downloaded for a folder of assets that were bought or downloaded: it is listed apart from the games, and games that use its files say so. Lexicon only reads the folder. Local Lexicon only.
 
 | Option | Takes | About |
 | --- | --- | --- |
@@ -547,6 +576,9 @@ Adds a game folder to the library and scans it. Lexicon only reads it. Local Lex
 | `history` | list | Folders of old builds, read as past versions |
 | `shipped` | list |  |
 | `ignore` | list | Patterns to leave out |
+| `downloaded` | yes or no | The folder holds bought or downloaded assets, not a game |
+| `from` | text, at most 300 characters | For downloaded assets: the store, maker or web address |
+| `license` | text, at most 200 characters | For downloaded assets: such as CC0 or Fab Standard License |
 
 ### project_remove
 

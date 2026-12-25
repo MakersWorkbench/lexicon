@@ -35,6 +35,8 @@ Idea, In progress, Ready, Approved or Archived. Archived assets stop showing up 
 | Oversized texture | Wider or taller than 4,096 pixels |
 | Unused | No code or scene names it |
 | Duplicate | The same file is there more than once |
+| No license | A [map](Maps#licenses) has a source with no license written down |
+| Missing file | Lexicon could not tell which files a [map](Maps#check-that-nothing-is-missing) loads |
 | No source file | No Blender file is linked to the model |
 
 **Unused does not mean safe to delete.** A name that your code builds while the game runs cannot be seen by reading the code.

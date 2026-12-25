@@ -8,6 +8,7 @@ import { imageSize, mapOf, readGlb, readTmat, readVmat, readVmdl } from './forma
 import { blobPath, hashFile, has, putBuffer, putFile, sha } from '../core/store.js';
 import { codeIndex, idRefs } from './usage.js';
 import { findPlayables, isText } from './playables.js';
+import { isPack } from '../core/playable.js';
 import { ALWAYS, GPU, KINDS, WEB, converted, extOf, isImage, madeByEngine, sniff } from './kinds.js';
 import { READER, fileSet, read } from './convert.js';
 import { Files } from './files.js';
@@ -69,9 +70,13 @@ async function bakeSheet(file, hash, { size: [sw, sh], top: [ox, oy, tw, th] }) 
   run('INSERT OR REPLACE INTO filecache VALUES(?,?,?,?,NULL)', key, 0, 0, out); return out;
 }
 
-export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
+let elsewhere = null;
+/** Hands every scan to `fn`, which runs it on another thread. */
+export const scanWith = fn => { elsewhere = fn; };
+export const scanProject = (p, opts) => elsewhere ? elsewhere(p, opts) : scanHere(p, opts);
+async function scanHere(p, { say = () => {}, who = 'Lexicon' } = {}) {
   const root = p.root, t0 = Date.now(); if (!fs.existsSync(root)) throw new Error(`${p.name}: ${root} was not found`);
-  const ignore = (p.ignore || []).map(glob), history = (p.history || []), inHistory = rel => history.some(h => rel === h || rel.startsWith(h + '/')), adapter = await adapterOf(p), own = Object.entries(p.categories || {}).map(([k, l]) => [k, new RegExp(`\\b(${l.map(w => w.toLowerCase().replace(/[^a-z0-9 ]/g, '')).join('|')})\\b`)]), categoryOf = s => { const t = words(s.replaceAll('/', ' ')).toLowerCase(); return [...own, ...CATEGORY].find(c => c[1].test(t))?.[0] || null; };
+  const ignore = (p.ignore || []).map(glob), history = (p.history || []), inHistory = rel => history.some(h => rel === h || rel.startsWith(h + '/')), adapter = await adapterOf(p), own = Object.entries(p.categories || {}).map(([k, l]) => [k, new RegExp(`\\b(${l.map(w => w.toLowerCase().replace(/[^a-z0-9 ]/g, '')).join('|')})\\b`)]), categoryOf = (s, l = [...own, ...CATEGORY]) => { const t = words(s.replaceAll('/', ' ')).toLowerCase(); return l.find(c => c[1].test(t))?.[0] || null; };
   const files = new Map(), old = new Map(), shipped = new Map(), every = new Set(), what = new Map(), side = new Map();
   for (const s of p.sources?.length ? p.sources : ['']) walk(root, s, ignore, rel => { if (inHistory(rel) || (p.shipped || []).some(h => rel.startsWith(h + '/')) || every.has(rel)) return; every.add(rel); const k = KINDS.get(extOf(rel)); if (!k) return; let w = k; if (k.sniff) try { w = sniff(path.join(root, rel)); } catch { w = null; } if (w) { what.set(rel, w); files.set(rel, null); } });
   for (const h of history) walk(root, h, [], rel => { if (plainKind(rel)) old.set(rel, null); });
@@ -195,8 +200,8 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
   await pool([...new Set(games.flatMap(g => g.files.map(f => f.path)))].filter(f => !fileOf(f)), 6, async f => { try { side.set(f, await look(path.join(root, f))); } catch { /* gone again */ } });
   for (const g of games) {
     const man = g.files.filter(f => fileOf(f.path)).map(f => ({ path: f.path, hash: fileOf(f.path).hash, size: fileOf(f.path).size, role: f.role, shared: f.shared, uri: f.uri })); if (man[0]?.path !== g.entry) continue; const m = g.main && rows.get(g.main), aid = playId(g), f0 = fileOf(g.entry);
-    const r = put(g.entry, { ...f0, hash: stamp(man), size: man.reduce((n, f) => n + f.size, 0), mtime: Math.max(...man.filter(f => !f.shared).map(f => fileOf(f.path).mtime)), born: born(g.entry, f0)[0] }, 'playable', { id: aid, title: g.title || (m && norm(stemOf(m.path)) === norm(stemOf(g.entry)) ? m.title : titleOf(g.entry)), category: m?.category && m.category !== 'inside a model' ? m.category : categoryOf(g.entry) || 'game', meta: { ...g.meta, about: g.about, models: g.models, called: g.called }, usage: g.called.length ? 'used' : 'unused' });
-    [r.created, r.created_src] = born(g.entry, f0); manifests.set(aid, man); for (const f of g.files) { const k = rows.get(id(f.path)); if (k && k.kind !== 'blend' && (k.kind === 'model' || !f.uri)) link(aid, k.id, 'uses', f.shared ? 'shared' : null); } for (const c of g.called) refs.push([aid, 'code', 'starts it', c.file, c.line, c.text]);
+    const r = put(g.entry, { ...f0, hash: stamp(man), size: man.reduce((n, f) => n + f.size, 0), mtime: Math.max(...man.filter(f => !f.shared).map(f => fileOf(f.path).mtime)), born: born(g.entry, f0)[0] }, g.map ? 'map' : 'playable', { id: aid, title: g.title || (m && norm(stemOf(m.path)) === norm(stemOf(g.entry)) ? m.title : titleOf(g.entry)), category: g.map ? g.map.setting || 'landscape' : categoryOf(g.entry, own) || (m?.category && m.category !== 'inside a model' ? m.category : categoryOf(g.entry)) || 'game', meta: { ...g.meta, about: g.about, models: g.models, called: g.called, ...(g.map ? { map: { ...g.map, pictures: man.filter(f => f.role === 'picture').map(f => ({ path: f.path, hash: f.hash, ext: extOf(f.path) })) } } : {}) }, usage: g.called.length ? 'used' : 'unused' });
+    [r.created, r.created_src] = born(g.entry, f0); manifests.set(aid, man); for (const f of g.files) { if (['recipe', 'credit', 'picture'].includes(f.role)) continue; const k = rows.get(id(f.path)); if (k && k.kind !== 'blend' && (k.kind === 'model' || !f.uri)) link(aid, k.id, 'uses', f.shared ? 'shared' : null); } for (const c of g.called) refs.push([aid, 'code', 'starts it', c.file, c.line, c.text]);
   }
 
   // ---- old builds and git become versions
@@ -206,7 +211,7 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
   const past = new Map(), bodies = new Map(), body = (h, from) => { if (!bodies.has(h)) { let t = h; try { t = sha(fs.readFileSync(from).toString('latin1').replace(/\r\n/g, '\n')); } catch { /* not stored */ } bodies.set(h, t); } return bodies.get(h); }, sameText = (h, now) => has(h) && body(h, blobPath(h)) === body(now.hash, path.join(root, now.path));
   for (const [aid, man] of manifests) {
     const r = rows.get(aid), l = []; if (man[0].path.endsWith('.material')) continue;
-    for (const [g, m] of r.kind === 'playable' ? [] : groups) {
+    for (const [g, m] of isPack(r) ? [] : groups) {
       const hit = m.get(keyOf(man[0].path)); if (!hit || (r.kind === 'texture' && !hit.split('/').at(-2)?.toLowerCase().startsWith((man[0].path.split('/').at(-2) || '').toLowerCase()))) continue; const set = [];
       for (const f of man) { const o = m.get(keyOf(f.path)); if (!o || f.role === 'format') continue; const q = await look(path.join(root, o)); set.push({ ...f, hash: q.hash, size: q.size, abs: path.join(root, o), mtime: q.mtime }); }
       const own = extOf(hit) === 'glb' ? (await look(path.join(root, hit), DETAIL.model)).meta : null;
@@ -214,10 +219,10 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
       if (set.length && set[0].path === man[0].path) l.push({ hash: '', files: set, date: Math.max(...set.map(f => f.mtime || 0)), source: 'build', label: g.split('/').at(-1), note: `Found in ${g}` });
     }
     for (const v of l) { for (const f of v.files) { if (f.abs) { try { await putFile(f.abs, f.hash); } catch { f.bad = true; } } delete f.abs; delete f.mtime; } v.hash = stamp(v.files); }
-    const older = await fromGit(git, man); if (r.kind === 'playable') for (const v of older) { for (const f of v.files) { const now = man.find(x => x.path === f.path); if (now && now.hash !== f.hash && isText(f.path) && sameText(f.hash, now)) Object.assign(f, { hash: now.hash, size: now.size }); } v.hash = stamp(v.files); }
+    const older = await fromGit(git, man); if (isPack(r)) for (const v of older) { for (const f of v.files) { const now = man.find(x => x.path === f.path); if (now && now.hash !== f.hash && isText(f.path) && sameText(f.hash, now)) Object.assign(f, { hash: now.hash, size: now.size }); } v.hash = stamp(v.files); }
     l.push(...older); past.set(aid, l.filter(v => !v.files.some(f => f.bad)));
   }
-  for (const [rel] of shipped) { const k = keyOf(rel); for (const aid of manifests.keys()) { const q = rows.get(aid).path; if (!['blend', 'playable'].includes(rows.get(aid).kind) && keyOf(q) === k) copies.push([aid, rel, 'shipped build', null]); } }
+  for (const [rel] of shipped) { const k = keyOf(rel); for (const aid of manifests.keys()) { const q = rows.get(aid).path; if (!['blend', 'playable', 'map'].includes(rows.get(aid).kind) && keyOf(q) === k) copies.push([aid, rel, 'shipped build', null]); } }
 
   // ---- store what is there now
   let kept = 0; const bad = new Set();
@@ -234,8 +239,8 @@ export async function scanProject(p, { say = () => {}, who = 'Lexicon' } = {}) {
     for (const [a, n, i, s, spec] of skins) run('INSERT INTO skins VALUES(?,?,?,?,?,?)', p.id, a, n, i, s, JSON.stringify(spec));
     for (const [aid, man] of manifests) {
       if (man.some(f => bad.has(f.path))) continue; const r = rows.get(aid), h = stamp(man), isNew = !get('SELECT 1 x FROM versions WHERE asset=? AND hash=?', aid, h), had = get('SELECT 1 x FROM versions WHERE asset=?', aid);
-      const m = r.meta, stats = r.kind === 'playable' ? { files: man.length, lines: m.ownLines, models: m.models.length } : { tris: m.tris, verts: m.verts, draws: m.draws, materials: m.materials?.length, textures: m.textures, width: m.width, height: m.height };
-      fresh += record(aid, [...(past.get(aid) || []), { hash: h, files: man, date: Math.max(...man.map(f => fileOf(f.path)?.mtime || 0)), source: 'saved', stats }]); if (isNew && had) changed.push(aid); run('UPDATE versions SET stats=? WHERE asset=? AND hash=?', JSON.stringify(stats), aid, h);
+      const m = r.meta, stats = isPack(r) ? { files: man.length, lines: m.ownLines, models: m.models.length } : { tris: m.tris, verts: m.verts, draws: m.draws, materials: m.materials?.length, textures: m.textures, width: m.width, height: m.height };
+      fresh += record(aid, [...(past.get(aid) || []), { hash: h, files: man, date: Math.max(...man.map(f => fileOf(f.path)?.mtime || 0)), source: 'saved', stats }]); if (isNew && had) changed.push(aid); run('UPDATE versions SET stats=? WHERE asset=? AND hash=?', JSON.stringify(stats), aid, h); if (isPack(r)) run('UPDATE versions SET files=? WHERE asset=? AND hash=?', JSON.stringify(man), aid, h); // the same files, but what is shared can change
     }
   });
   const out = { project: p.id, assets: rows.size, versions: fresh, changed: changed.length, removed: gone.length, seconds: +((Date.now() - t0) / 1000).toFixed(1) };

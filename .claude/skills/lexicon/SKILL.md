@@ -27,6 +27,15 @@ A **playable** is a booth, machine, character or vehicle kept together with the 
 
 If Lexicon missed one or its file list is wrong, `playable_save` makes or corrects it.
 
+## Maps
+
+A **map** is a whole place, such as a city or a canyon, kept with its land, models, textures and code, plus its sources, licenses, build files, pictures and tips.
+
+1. `search` with `kind: ["map"]` before building a place.
+2. `copy_to_project` brings it with a `MAP-<name>.md` page. Read that page, connect the map, run it, and show the credits it lists. Pass `recipe: true` only to rebuild or change the place.
+3. `map_save` makes one from the code file that draws the place, or turns a playable into one. Take sources and licenses from the game's own notes and files. If a license is not written down, leave it empty and say so: never guess.
+4. Read `unclear` and `problems` in the answer. Add missing files with `add`, then copy the map to an empty project and run it before saying it is complete.
+
 ## Before changing an asset
 
 - `usage` first. It lists code lines, dependent assets, and the part names code asks for. Those part and material names must survive the change.
