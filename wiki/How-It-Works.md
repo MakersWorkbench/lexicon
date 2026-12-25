@@ -10,13 +10,25 @@ You do not need any of this to use Lexicon. It is for the curious, and for peopl
 ## What a scan does
 
 1. Lists the files in the game's `sources`. Files that have not changed are not read again. A file whose ending several programs share, such as `.mesh` or `.json`, is opened to see what it is. Models and textures that a browser cannot show are turned into ones it can. That happens in a separate thread with a time limit, so a damaged file cannot stop a scan.
-2. Reads inside each model: parts, materials, textures, sizes.
+2. Reads inside each model: parts, materials, textures, sizes. For a [sound](Audio), it reads the length, channels and loop points.
 3. Reads the code in `code`, and finds each place that names an asset.
-4. Pairs models with their Blender files.
+4. Pairs models with their Blender files, and sounds with their masters and projects.
 5. Follows the code to find [playables](Playables), and gathers everything each [map](Maps) uses.
 6. Finds older versions in `history` folders and git.
 7. Stores any version it has not seen.
 8. Draws the pictures that are missing.
+
+## How audio is read
+
+- **Facts** such as length, channels and loop points come from the start of the file, so nothing is decoded during a scan.
+- **Loudness, peak and the waveform** are worked out later by the drawing browser, which decodes the sound. Loudness follows the ITU-R BS.1770 standard. AIFF files are turned into WAV first, because browsers cannot play them.
+- **Use in code** is found by file name. If the code puts the name together, Lexicon takes the names in your code and tries them with and without a number at the end or a word such as `loop_` in front. It only does this near code that loads from a sound folder.
+- **Masters** are matched by name, after words such as `-master` are left off. A WAV, AIFF or FLAC master is preferred to a project, and the master then points to the project.
+- **Recordings** that a music project names become part of that project's version, so they are stored with it and not listed one by one.
+
+## How maps are read
+
+A [map](Maps) starts from one code file. Lexicon follows its imports, then gathers every file that code loads. Names put together by the code are matched with the files in that folder. The place, sources, licenses and tips are what you or an agent wrote down, and are kept in `config.json`. All of it together makes one version.
 
 ## Asset ids
 

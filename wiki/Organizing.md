@@ -33,8 +33,10 @@ Idea, In progress, Ready, Approved or Archived. Archived assets stop showing up 
 | Will not open | The file could not be drawn |
 | Heavy | Over 250,000 triangles, 15 MB or 300 draw calls |
 | Oversized texture | Wider or taller than 4,096 pixels |
-| Unused | No code or scene names it |
+| Unused | No code or scene names it, or plays it |
 | Duplicate | The same file is there more than once |
+| Silent | There is nothing to hear in a [sound](Audio#problems-it-finds) |
+| Late sound | A short sound starts with more than 80 ms of silence |
 | No license | A [map](Maps#licenses) has a source with no license written down |
 | Missing file | Lexicon could not tell which files a [map](Maps#check-that-nothing-is-missing) loads |
 | No source file | No Blender file is linked to the model |

@@ -48,6 +48,8 @@ This saves the token in Claude Code's own settings file. It must be the full tok
 - *Find a tree in any of my games that would suit a snowy level.*
 - *Which models are too heavy, and why?*
 - *What breaks if I rename the wheel part on this truck?*
+- *Do we already have an explosion sound under two seconds?*
+- *Add the canyon level to Lexicon as a map, with its sources and licenses.*
 - *Tag everything in this game by what it is.*
 - *What changed between these two versions? Show me.*
 - *What do my notes say about the booths?*

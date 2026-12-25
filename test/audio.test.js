@@ -47,6 +47,7 @@ test('music is linked to its master and its project, and recordings stay inside 
 });
 test('old builds give earlier versions, only from a folder with the same name', async () => {
   const d = await get('public/sfx/crash1.wav'); assert.equal(d.versionList.length, 2); assert.equal((await get('public/sfx/crash2.wav')).versionList.length, 1); const k = await call('compare_versions', { id: d.id, from: 1, to: 2 }); assert.deepEqual(k.figures.seconds, { from: 0.9, to: 0.5 });
+  await call('copy_to_project', { id: d.id, project: 'game', folder: 'copied' }); assert.deepEqual(fs.readFileSync(path.join(game, 'copied/crash1.wav')), fs.readFileSync(path.join(game, 'public/sfx/crash1.wav')));
 });
 test('sounds are found by kind, everyday words and length', async () => {
   const ids = async q => (await call('search', q)).items.map(x => x.title); assert.ok((await ids({ kind: ['audio'] })).length >= 11); assert.equal((await ids({ query: 'kind:sound', sort: 'longest', limit: 1 }))[0].startsWith('Night drive'), true); assert.ok((await ids({ query: 'gust wind loop' })).includes('Loop wind')); assert.deepEqual(await ids({ category: ['voice'] }), ['Hello']); assert.equal((await call('overview')).projects[0].counts.audio, (await call('search', { kind: ['audio'] })).total);

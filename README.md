@@ -6,6 +6,24 @@ Lexicon finds every 3D model, sound, piece of music, Blender file, material and 
 
 ![The library](wiki/images/library-dark.webp)
 
+## New in 1.3.0
+
+**Audio.** Lexicon now keeps the sound effects, music, voices and ambience of your games. Play them in the window, see their waveform and loudness, find the code that plays each one, and get from a game's file back to its master and music project. [How audio works](https://github.com/MakersWorkbench/lexicon/wiki/Audio)
+
+![A sound and its waveform](wiki/images/sound.webp)
+
+**Maps.** Keep a whole city, canyon or race track: its land, models, textures and code, with its sources, licenses and how it was built. Copy it to another game, and its credits go with it. [How maps work](https://github.com/MakersWorkbench/lexicon/wiki/Maps)
+
+![A map with its place, sources and licenses](wiki/images/map.webp)
+
+**Also new**
+
+- **[Categories](https://github.com/MakersWorkbench/lexicon/wiki/Search-and-Tags#categories)** in the list on the left, for whatever you are looking at
+- **[Downloaded](https://github.com/MakersWorkbench/lexicon/wiki/Adding-Games#downloaded-assets)**, a place for bought and free assets with their licenses
+- The window keeps answering while Lexicon scans
+
+Already have Lexicon? See [Updating](https://github.com/MakersWorkbench/lexicon/wiki/Updating). Older changes are in the [changelog](CHANGELOG.md).
+
 ## What it does
 
 - **See everything in 3D.** Turn models around, scroll through skins and liveries, and check wireframes, parts and animations.
