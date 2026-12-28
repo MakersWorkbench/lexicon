@@ -50,6 +50,17 @@ Lexicon also gives most assets one category, such as vehicle, character, buildin
 
 In the window, **Categories** in the list on the left shows them for whatever you are looking at. **Uncategorized** holds the rest.
 
+## Parts and working files
+
+Lists show the assets you would pick for a game. These are left out:
+
+- Materials and textures inside a model. They are on the model's page.
+- The separate images of a texture set. The finished material is in the list.
+- Raw bakes, and images a tool named with a code.
+- Anything tagged `working file`. Give that tag to drafts, test exports and bakes.
+
+The **Parts and working files** button under the search bar shows them, with how many there are. They also show when you open a collection, search for `tag:"working file"`, or when nothing else matches. A favorite is never left out.
+
 ## Narrowing and sorting
 
 The buttons under the search bar narrow the list. The menu beside the search bar sorts by best match, last changed, newest, name, largest file, most triangles or longest sound.
@@ -60,7 +71,8 @@ The buttons under the search bar narrow the list. The menu beside the search bar
 lexicon find "red truck" --kind model
 lexicon find "tag:vehicle is:unused"
 lexicon find truck --json
+lexicon find wood --parts
 curl "http://localhost:4747/api/v1/assets?query=red+truck&kind=model"
 ```
 
-The answer includes `facets`: how many results fall in each game, category and tag. When a typo was corrected, `corrected` says how. Your design notes have their own search. See [Notes and Obsidian](Notes-and-Obsidian).
+The answer includes `facets`: how many results fall in each game, category and tag, and `hidden`: how many parts and working files were left out. Add `parts=true` to get them. When a typo was corrected, `corrected` says how. Your design notes have their own search. See [Notes and Obsidian](Notes-and-Obsidian).

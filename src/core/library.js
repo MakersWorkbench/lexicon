@@ -23,6 +23,13 @@ function origins(out) {
     r.pack = FILES.includes(r.kind) && from.get(r.hash) || null; r.downloaded = !!r.pack || r.tags.includes('downloaded') || !!(r.path && rules.get(r.project)?.(r.path));
   }
 }
+/** The tag that marks a file someone needs while making an asset, but would never pick for a game. */
+const WORKING = 'working file', PIECES = ['inside a model', 'raw bake'], CODED = /^[0-9a-f]{12,}\.\w+$/;
+/** Marks what is only a piece of another asset: what sits inside a model, raw bakes, the images of a texture set, images a tool named with a code, and anything tagged as a working file. A favorite or a livery never is. */
+function pieces(out) {
+  const maps = new Set(); for (const r of out.values()) if (r.kind === 'material' && r.ext === 'set') for (const id of Object.values(r.meta.maps || {})) maps.add(id);
+  for (const r of out.values()) r.piece = !r.favorite && (r.tags.includes(WORKING) || PIECES.includes(r.category) || r.kind === 'texture' && (maps.has(r.id) || CODED.test(r.name)) && !/livery/.test(r.category || ''));
+}
 /** Every asset, joined with what people and agents have said about it. Held in memory until any process writes to the library. */
 export function rows() {
   const key = `${get('PRAGMA data_version').data_version}:${get('SELECT total_changes() n').n}`; const cfg = HOSTED ? null : config(); if (memo && key === memoKey && cfg === memoFor) return memo;
@@ -38,9 +45,9 @@ export function rows() {
   }
   // a playable is shown by its main model, and a map by its own picture if it has one
   for (const r of out.values()) if (isPack(r)) { const k = out.get(r.meta.main); if (k && !(r.meta.map?.pictures?.length && r.thumb)) Object.assign(r, { thumb: k.thumb, turn: k.turn, large: k.large }); r.about = [r.meta.about, ...(r.meta.exports || []), ...(r.meta.models || []).map(x => out.get(x)?.title), ...(r.meta.ownFiles || []), r.meta.map && ['map level world place', r.meta.map.place, ...(r.meta.map.sources || []).map(s => `${s.what} ${s.from}`)].join(' ')].filter(Boolean).join(' '); }
-  origins(out); memo = out; memoKey = key; memoFor = cfg; return out;
+  origins(out); pieces(out); memo = out; memoKey = key; memoFor = cfg; return out;
 }
-export const brief = r => ({ id: r.id, title: r.title, kind: r.kind, project: r.project, category: r.category, path: r.path, ext: r.ext, size: r.size, hash: r.hash, usage: r.usage, status: r.status, favorite: r.favorite, tags: r.tags, collections: r.collections, created: r.created, modified: r.modified, versions: r.versions, skins: r.skins, tris: r.meta.tris, width: r.meta.width, height: r.meta.height, slot: r.meta.slot, listed: r.meta.listed, ...(r.kind === 'audio' ? { seconds: r.meta.seconds, channels: r.meta.channels, loudness: r.meta.loudness, loops: !!r.meta.loop || undefined, recordings: r.meta.recordings, play: playOf(r) } : {}), ...(isPack(r) ? { codeFiles: r.meta.codeFiles, lines: r.meta.ownLines, models: r.meta.models?.length } : {}), ...(r.meta.map ? { place: r.meta.map.place, mapSize: r.meta.map.size } : {}), downloaded: r.downloaded, thumb: r.thumb, turn: r.turn });
+export const brief = r => ({ id: r.id, title: r.title, kind: r.kind, project: r.project, category: r.category, path: r.path, ext: r.ext, size: r.size, hash: r.hash, usage: r.usage, status: r.status, favorite: r.favorite, tags: r.tags, collections: r.collections, created: r.created, modified: r.modified, versions: r.versions, skins: r.skins, tris: r.meta.tris, width: r.meta.width, height: r.meta.height, slot: r.meta.slot, listed: r.meta.listed, ...(r.kind === 'audio' ? { seconds: r.meta.seconds, channels: r.meta.channels, loudness: r.meta.loudness, loops: !!r.meta.loop || undefined, recordings: r.meta.recordings, play: playOf(r) } : {}), ...(isPack(r) ? { codeFiles: r.meta.codeFiles, lines: r.meta.ownLines, models: r.meta.models?.length } : {}), ...(r.meta.map ? { place: r.meta.map.place, mapSize: r.meta.map.size } : {}), downloaded: r.downloaded, piece: r.piece || undefined, thumb: r.thumb, turn: r.turn });
 
 /** The file a browser can play, or nothing for a project, a sound bank and the like. */
 const PLAYS = new Set(['wav', 'mp3', 'ogg', 'oga', 'opus', 'flac', 'm4a', 'aac', 'weba']), playOf = (r, hash = r.hash, ext = r.ext) => { if (r.meta.listed) return undefined; if (PLAYS.has(ext)) return `${hash}.${ext}`; const p = /^aiff?$/.test(ext) && made(hash); return p ? `${p}.wav` : undefined; };
@@ -55,7 +62,9 @@ export function need(ref) {
 
 /** The tags most of these assets share, added and automatic together. */
 export function topTags(l, n) { const c = new Map(); for (const r of l) for (const t of new Set([...r.tags, ...autoTags(r)])) c.set(t, (c.get(t) || 0) + 1); return Object.fromEntries([...c].sort((a, b) => b[1] - a[1]).slice(0, n)); }
-export function search({ query = '', kind, project: pid, category, usage, status, tag, collection, favorite, slot, has, downloaded, ids, sort, limit = 60, offset = 0 } = {}) {
+/** Pieces are left out of a list unless it asks for them by name, or for a set someone picked. */
+const asksForPieces = ({ query, category, tag, collection, slot, ids }) => !!(collection || slot || ids || [].concat(category || []).some(c => PIECES.includes(c)) || [WORKING, ...PIECES].includes(tag) || /(^|\s)(category|tag):"(inside a model|raw bake|working file)"/i.test(query));
+export function search({ query = '', kind, project: pid, category, usage, status, tag, collection, favorite, slot, has, downloaded, parts, ids, sort, limit = 60, offset = 0 } = {}) {
   const any = v => v == null ? null : [].concat(v), K = any(kind), P = any(pid), C = any(category), only = ids && new Set(ids), fits = []; tag = tag?.toLowerCase();
   for (const r of rows().values()) {
     if (only && !only.has(r.id)) continue; if (K?.length && !K.includes(r.kind)) continue; if (P?.length && !P.includes(r.project)) continue; if (C?.length && !C.includes(r.category || 'none')) continue;
@@ -63,12 +72,12 @@ export function search({ query = '', kind, project: pid, category, usage, status
     if (has === 'skins' && r.skins < 2) continue; if (has === 'versions' && r.versions < 2) continue; if (has === 'animation' && !r.meta.animations?.length) continue;
     fits.push(r);
   }
-  const found = match(query, fits), words = found.words, hit = found.hits; for (const h of hit) { const r = h[1]; let s = h[0];
+  const found = match(query, fits), words = found.words, whole = found.hits.filter(h => !h[1].piece), open = parts ?? asksForPieces({ query, category, tag, collection, slot, ids }), onlyPieces = !open && !whole.length && words && found.hits.length > 0, hit = open || onlyPieces ? found.hits : whole, hidden = found.hits.length - hit.length; for (const h of hit) { const r = h[1]; let s = h[0];
     s += { playable: 1.4, model: 1.5, audio: 0.9, blend: 0.6, material: 0.3, texture: 0 }[r.kind]; if (r.kind === 'audio' && r.usage === 'source') s -= 0.3; if (r.category === 'inside a model') s -= 0.4; if (r.favorite) s += 0.5; h[0] = s;
   }
   const by = { name: (a, b) => a[1].title.localeCompare(b[1].title), newest: (a, b) => b[1].created - a[1].created, changed: (a, b) => b[1].modified - a[1].modified, largest: (a, b) => b[1].size - a[1].size, triangles: (a, b) => (b[1].meta.tris || 0) - (a[1].meta.tris || 0), longest: (a, b) => (b[1].meta.seconds || 0) - (a[1].meta.seconds || 0) }[sort || (words ? '' : 'changed')] || ((a, b) => b[0] - a[0] || b[1].modified - a[1].modified);
   hit.sort(by); const count = f => { const o = {}; for (const [, r] of hit) { const k = f(r) ?? 'none'; o[k] = (o[k] || 0) + 1; } return o; };
-  return { total: hit.length, offset, items: hit.slice(offset, offset + limit).map(h => brief(h[1])), facets: { kind: count(r => r.kind), project: count(r => r.project), category: count(r => r.category), usage: count(r => r.usage), downloaded: count(r => r.downloaded ? 'yes' : 'no'), tags: topTags(hit.map(h => h[1]), 30) }, ...(Object.keys(found.corrected).length ? { corrected: found.corrected } : {}), ...(found.partial ? { note: 'No asset has every word; these have the most of them' } : {}) };
+  return { total: hit.length, hidden, offset, items: hit.slice(offset, offset + limit).map(h => brief(h[1])), facets: { kind: count(r => r.kind), project: count(r => r.project), category: count(r => r.category), usage: count(r => r.usage), downloaded: count(r => r.downloaded ? 'yes' : 'no'), tags: topTags(hit.map(h => h[1]), 30) }, ...(Object.keys(found.corrected).length ? { corrected: found.corrected } : {}), ...(found.partial ? { note: 'No asset has every word; these have the most of them' } : onlyPieces ? { note: 'Only parts and working files match' } : {}) };
 }
 
 export const collections = () => all('SELECT * FROM collections WHERE coalesce(deleted,0)=0 ORDER BY name').map(c => ({ id: c.id, name: c.name, about: c.about, items: JSON.parse(c.items || '[]'), updated: c.updated }));
@@ -165,4 +174,4 @@ export function curate(id, patch) {
   const c = get('SELECT * FROM curation WHERE asset=?', id) || {}, n = { title: c.title ?? null, status: c.status ?? null, favorite: c.favorite ?? 0, notes: c.notes ?? null, layout: c.layout ?? null, source: c.source ?? null, tags: c.tags ?? '[]', ...patch };
   run('INSERT OR REPLACE INTO curation VALUES(?,?,?,?,?,?,?,?,?)', id, n.title, n.status, n.favorite ? 1 : 0, n.notes, n.layout, n.source, typeof n.tags === 'string' ? n.tags : JSON.stringify(n.tags), Date.now());
 }
-export const projectsInfo = () => config().projects.map(p => { const l = [...rows().values()].filter(r => r.project === p.id), k = {}; for (const r of l) k[r.kind] = (k[r.kind] || 0) + 1; return { id: p.id, name: p.name, engine: p.engine, root: p.root, ...(p.downloaded === true ? { downloaded: true, from: p.from, license: p.license } : {}), counts: k, total: l.length, bytes: l.filter(r => r.path && r.ext !== 'set' && !isPack(r)).reduce((s, r) => s + r.size, 0) }; });
+export const projectsInfo = () => config().projects.map(p => { const l = [...rows().values()].filter(r => r.project === p.id), shown = l.filter(r => !r.piece), k = {}; for (const r of shown) k[r.kind] = (k[r.kind] || 0) + 1; return { id: p.id, name: p.name, engine: p.engine, root: p.root, ...(p.downloaded === true ? { downloaded: true, from: p.from, license: p.license } : {}), counts: k, total: shown.length, hidden: l.length - shown.length, bytes: l.filter(r => r.path && r.ext !== 'set' && !isPack(r)).reduce((s, r) => s + r.size, 0) }; });

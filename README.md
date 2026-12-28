@@ -6,6 +6,10 @@ Lexicon finds every 3D model, sound, piece of music, Blender file, material and 
 
 ![The library](wiki/images/library-dark.webp)
 
+## New in 1.6.0
+
+**Shorter lists.** Lexicon shows the assets you would pick for a game, and leaves out what is only a piece of one: materials inside a model, the separate images of a texture set, bakes and drafts. **Parts and working files** shows them.
+
 ## New in 1.5.0
 
 **Skills and tools.** Keep the AI skills, scripts and generators you make things with beside your assets, with versions, tags and search. Add a folder or a `.skill` or `.zip` file, or find the skills already on your computer, then put one in any game. [How skills and tools work](https://github.com/MakersWorkbench/lexicon/wiki/Skills-and-Tools)

@@ -61,7 +61,7 @@ All of these start with `/api/v1`.
 
 ### overview
 
-What the library holds: projects with counts, collections, tags, skills and tools, version store size and how many problems there are. A good first call. Changes nothing.
+What the library holds: projects with counts (hidden is how many parts and working files the counts leave out), collections, tags, skills and tools, version store size and how many problems there are. A good first call. Changes nothing.
 
 ```
 GET /api/v1/overview
@@ -72,7 +72,7 @@ No options.
 
 ### search
 
-Find models, playables (a booth, machine or character together with its working game code), maps (a whole place with its land, buildings and code), sounds and music (kind audio), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k, normal map, music, voice, loop or mono. All filters combine. Changes nothing.
+Find models, playables (a booth, machine or character together with its working game code), maps (a whole place with its land, buildings and code), sounds and music (kind audio), Blender files, materials and textures. Words match titles, file names, tags, paths, part names, material names and notes. Small typos, plurals and common synonyms are understood, and the best match comes first. Every asset has automatic tags for what it is, such as vehicle, low poly, red, glossy, 2k, normal map, music, voice, loop or mono. All filters combine. Parts are left out: materials and textures inside a model, raw bakes, the images of a texture set, and anything tagged working file. hidden says how many, and parts shows them. Changes nothing.
 
 ```
 GET /api/v1/assets
@@ -93,6 +93,7 @@ POST /api/v1/ops/search
 | `slot` | text | Texture type: color, normal, rough, metal, ao, height |
 | `has` | `skins`, `versions`, `animation` |  |
 | `downloaded` | yes or no | true for assets that were bought or downloaded, false for your own |
+| `parts` | yes or no | true also shows parts and working files. Left out, they show only when you ask for them, such as by collection, slot, or category inside a model |
 | `sort` | `name`, `newest`, `changed`, `largest`, `triangles`, `longest` |  |
 | `limit` | whole number, from 1, up to 1000 | Default: `40`. |
 | `offset` | whole number, from 0 | Default: `0`. |

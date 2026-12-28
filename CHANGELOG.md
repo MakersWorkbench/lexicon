@@ -1,5 +1,9 @@
 # Changes
 
+## 1.6.0
+
+- **Shorter lists:** parts and working files are left out of lists and counts: what sits inside a model, the separate images of a texture set, raw bakes, and anything tagged `working file`. **Parts and working files** under the search bar shows them, as does `parts` in the API, the command line and for agents
+
 ## 1.5.0
 
 - **Skills and tools:** keep AI skills, scripts, generators and other tools for making things, with versions, tags and search. Add a folder or a `.skill` or `.zip` file, write one in the window, or find the skills already on your computer. Put one in any game, or a skill in every project. Agents look there before they work out how to make something
