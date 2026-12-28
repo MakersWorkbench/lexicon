@@ -39,12 +39,14 @@ These work on every command: `--json` prints JSON, `--yes` skips the question be
 | `updates` | `update-check` |
 | `notes` | `notes-search` |
 | `note` | `note-get` |
+| `tools` | `toolbox` |
+| `skills` | `toolbox` |
 
 ## Find
 
 ### overview
 
-What the library holds: projects with counts, collections, tags, version store size and how many problems there are. A good first call. Changes nothing.
+What the library holds: projects with counts, collections, tags, skills and tools, version store size and how many problems there are. A good first call. Changes nothing.
 
 ```
 lexicon overview
@@ -547,7 +549,7 @@ lexicon s3-unshare <key>
 
 ### s3-backup
 
-Copies the whole version store to the bucket. Only new files are sent, and code that holds a key is held back. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `backup`.
+Copies the whole version store to the bucket, skills and tools included. Only new files are sent, and code that holds a key is held back. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `backup`.
 
 ```
 lexicon s3-backup [options]
@@ -665,7 +667,7 @@ lexicon remote-add <name> <url> [options]
 
 ### remote-push
 
-Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files, the code of playables and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `push`.
+Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files, the code of playables, skills and tools, and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only. Short: `push`.
 
 ```
 lexicon remote-push [name] [options]
@@ -677,6 +679,7 @@ lexicon remote-push [name] [options]
 | `--history` | yes or no | Also send old versions. Default: `false`. |
 | `--sources` | yes or no | Also send Blender files, and the masters and projects of sounds. Default: `false`. |
 | `--code` | yes or no | Also send the code and data of playables. Files that hold a key are held back. Default: `false`. |
+| `--toolbox` | yes or no | Also send your skills and tools. Default: `false`. |
 | `--notes` | yes or no | Also send the text of your Obsidian notes. Default: `false`. |
 | `--dry` | yes or no | Default: `false`. |
 
@@ -898,3 +901,111 @@ lexicon check-store
 ```
 
 No options.
+
+## Toolbox
+
+### toolbox
+
+Skills and tools for making things, kept in Lexicon and not tied to one game. A skill is written instructions that teach an agent how to make something. A tool is a script, generator or program. Words match names, tags, descriptions and the text of their pages. Look here before working out how to make something. Changes nothing. Short: `tools`, `skills`.
+
+```
+lexicon toolbox [query] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--query` | text |  |
+| `--type` | `skill`, `tool` |  |
+| `--tag` | text |  |
+| `--deleted` | yes or no | List deleted ones instead. Default: `false`. |
+
+### toolbox-get
+
+The whole page of a skill or tool, how to run it, what it needs, its files and its versions. Name a file to read that file. Anything that looks like a key is hidden. Changes nothing.
+
+```
+lexicon toolbox-get <id> [file] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Id such as "skill/low-poly-trees" or "tool/sprite-packer", or a name that fits only one |
+| `--file` | text | One of its files |
+| `--version` | whole number |  |
+
+### toolbox-save
+
+Stores a skill or tool, from a folder or file on this computer or from text. Give its id to change one that is here; what you leave out stays as it was, and every change to its files is a new version. Files that hold a key are refused. Local Lexicon only.
+
+```
+lexicon toolbox-save [path] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--path` | text | Full path of its folder, of a .skill or .zip file, or of one file. Replaces all its files |
+| `--id` | text | The one to change |
+| `--type` | `skill`, `tool` | A folder with a SKILL.md is a skill when this is left out |
+| `--name` | text, at most 80 characters |  |
+| `--about` | text, at most 1024 characters | For a tool: what it does. For a skill: when to use it, unless its SKILL.md already says so |
+| `--text` | text, at most 500000 characters | Its page in Markdown: the instructions of a skill (SKILL.md), or how a tool works (README.md) |
+| `--files` | list of objects, at most 200 | Text files to add or replace. Each has: `path` (Such as scripts/pack.py), `text`. |
+| `--remove` | list | Files to take out of it |
+| `--tags` | list, at most 40 | Replaces its tags |
+| `--run` | text, at most 1000 characters | How to run a tool, such as python pack.py FOLDER |
+| `--needs` | text, at most 1000 characters | What must be installed or connected first |
+| `--url` | value | Its web page |
+| `--license` | text, at most 200 characters | For one you did not make |
+| `--label` | text, at most 80 characters | A name for this version |
+| `--note` | text, at most 2000 characters | What changed |
+
+### toolbox-use
+
+Copies a skill into the .claude/skills folder of a game, or of your home folder for every project, or copies a tool into a game. A file that was changed there is never replaced: only untouched copies of a stored version are brought up to date. Local Lexicon only.
+
+```
+lexicon toolbox-use <id> [project] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Id such as "skill/low-poly-trees" or "tool/sprite-packer", or a name that fits only one |
+| `--project` | text | Project id, such as my-game |
+| `--folder` | text | Folder inside the game. .claude/skills/NAME or tools/NAME when left out |
+| `--everywhere` | yes or no | Put a skill in your home folder, so every project has it. Default: `false`. |
+| `--version` | whole number |  |
+
+### toolbox-restore
+
+Makes an earlier version the newest one, or brings back a deleted skill or tool. Nothing is lost: the version before it stays too. Local Lexicon only.
+
+```
+lexicon toolbox-restore <id> [version]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Id such as "skill/low-poly-trees" or "tool/sprite-packer", or a name that fits only one |
+| `--version` | whole number |  |
+
+### toolbox-found
+
+Lists the agent skills in your home folder and your games, and says which are stored already, changed since, or new. Store one with toolbox_save and its path. Changes nothing. Local Lexicon only.
+
+```
+lexicon toolbox-found
+```
+
+No options.
+
+### toolbox-delete
+
+Takes a skill or tool out of the toolbox. Copies in games stay, its versions are kept, and toolbox_restore brings it back. **Replaces or removes something.** Local Lexicon only.
+
+```
+lexicon toolbox-delete <id>
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` (required) | text | Id such as "skill/low-poly-trees" or "tool/sprite-packer", or a name that fits only one |

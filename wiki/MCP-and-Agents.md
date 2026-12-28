@@ -67,6 +67,7 @@ There is one tool for each thing Lexicon does. These matter most:
 | `versions`, `compare_versions`, `save_version`, `restore` | History |
 | `organize`, `collection_save` | Tags, statuses, collections |
 | `notes_search`, `note_get`, `notes_about` | Your Obsidian notes |
+| `toolbox`, `toolbox_get`, `toolbox_save`, `toolbox_use` | [Skills and tools](Skills-and-Tools) for making things |
 | `guide` | How to use Lexicon, from these pages |
 
 The [MCP Reference](MCP-Reference) has all of them.
@@ -75,7 +76,7 @@ The [MCP Reference](MCP-Reference) has all of them.
 
 **Prompts:** *Find an asset for a job*, *Tidy a project*, *Check before changing an asset* and *How do I do this in Lexicon?*
 
-## Skills
+## Lexicon's own skills
 
 Three skills in `.claude/skills` teach Claude Code how to use the tools well:
 

@@ -146,15 +146,19 @@ export function problems(pid) {
   const order = { error: 0, warning: 1, info: 2 }; return out.sort((a, b) => order[a.level] - order[b.level]);
 }
 
-/** A plain, uncompressed zip: models and textures are already compressed. */
 export async function bundle(ref, n, { recipe = false } = {}) {
   const r = need(ref); if (!r.path) throw Object.assign(new Error(`${r.title} lives inside a model. Download the model it belongs to.`), { status: 400 });
   let v = n ? pick(r.id, n) : pick(r.id, get('SELECT n FROM versions WHERE asset=? AND hash=?', r.id, currentStamp(r))?.n); const files = [], play = isPack(r); if (play) v = { ...v, files: travels(v.files, recipe) }; for (const f of v.files) { const b = await ensure(f.hash); if (!b) throw new Error(play && isText(f.path) ? `The code of ${r.title} was not sent to this Lexicon` : `The stored copy of ${f.path} is not here`); files.push({ name: f.path, file: b }); }
   const stem = r.title.replace(/[^\w-]+/g, '-').toLowerCase(); if (files.length === 1 && !play) return { name: `${stem}-v${v.n}.${extOf(files[0].name)}`, data: fs.readFileSync(files[0].file), version: v.n };
-  const base = r.kind === 'map' ? '' : play ? baseOf(v.files) : files[0].name.split('/').slice(0, -1).join('/'), chunks = [], dir = []; let at = 0;
+  const base = r.kind === 'map' ? '' : play ? baseOf(v.files) : files[0].name.split('/').slice(0, -1).join('/'), inner = n => !base ? n : n.startsWith(base + '/') ? n.slice(base.length + 1) : `other/${n}`;
   if (play) files.push({ name: `${base ? base + '/' : ''}WHAT-TO-CONNECT.md`, data: Buffer.from(connectText(r, v)) });
-  for (const f of files) { const d = f.data || fs.readFileSync(f.file), nm = Buffer.from(!base ? f.name : f.name.startsWith(base + '/') ? f.name.slice(base.length + 1) : `other/${f.name}`), crc = zlib.crc32(d), h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x800, 6); h.writeUInt16LE(33, 12); h.writeUInt32LE(crc, 14); h.writeUInt32LE(d.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(nm.length, 26); const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x800, 8); c.writeUInt16LE(33, 14); c.writeUInt32LE(crc, 16); c.writeUInt32LE(d.length, 20); c.writeUInt32LE(d.length, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt32LE(at, 42); chunks.push(h, nm, d); dir.push(c, nm); at += 30 + nm.length + d.length; }
-  const cd = Buffer.concat(dir), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(files.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(at, 16); return { name: `${stem}-v${v.n}.zip`, data: Buffer.concat([...chunks, cd, e]), version: v.n };
+  return { name: `${stem}-v${v.n}.zip`, data: zip(files.map(f => ({ ...f, name: inner(f.name) }))), version: v.n };
+}
+/** A plain, uncompressed zip: models and textures are already compressed. */
+export function zip(files) {
+  const chunks = [], dir = []; let at = 0;
+  for (const f of files) { const d = f.data || fs.readFileSync(f.file), nm = Buffer.from(f.name), crc = zlib.crc32(d), h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x800, 6); h.writeUInt16LE(33, 12); h.writeUInt32LE(crc, 14); h.writeUInt32LE(d.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(nm.length, 26); const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x800, 8); c.writeUInt16LE(33, 14); c.writeUInt32LE(crc, 16); c.writeUInt32LE(d.length, 20); c.writeUInt32LE(d.length, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt32LE(at, 42); chunks.push(h, nm, d); dir.push(c, nm); at += 30 + nm.length + d.length; }
+  const cd = Buffer.concat(dir), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(files.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(at, 16); return Buffer.concat([...chunks, cd, e]);
 }
 /** Merges changes into what is known about an asset. */
 export function curate(id, patch) {

@@ -26,6 +26,7 @@ It runs on your own computer. You can also host a copy so a team, or an agent on
 | Listen to sounds and music, and find their masters | [Audio](Audio) |
 | Keep a booth, machine or character with its working code | [Playables](Playables) |
 | Keep a city, canyon or other place, and use it in another game | [Maps](Maps) |
+| Keep AI skills, scripts and other tools for making things | [Skills and Tools](Skills-and-Tools) |
 | Know what would break if I change something | [Where an Asset Is Used](Where-an-Asset-Is-Used) |
 | Go back to how an asset was last week | [Versions](Versions) |
 | Keep bought and free assets apart from my own | [Downloaded Assets](Adding-Games#downloaded-assets) |

@@ -12,6 +12,7 @@
 - [Audio](Audio)
 - [Playables](Playables)
 - [Maps](Maps)
+- [Skills and Tools](Skills-and-Tools)
 - [Where an Asset Is Used](Where-an-Asset-Is-Used)
 - [Organizing](Organizing)
 - [Versions](Versions)

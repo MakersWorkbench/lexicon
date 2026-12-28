@@ -1,5 +1,9 @@
 # Changes
 
+## 1.5.0
+
+- **Skills and tools:** keep AI skills, scripts, generators and other tools for making things, with versions, tags and search. Add a folder or a `.skill` or `.zip` file, write one in the window, or find the skills already on your computer. Put one in any game, or a skill in every project. Agents look there before they work out how to make something
+
 ## 1.4.0
 
 - **Update now:** when a new version is out, the app shows what changed, with **Update now** and **Update later**. It downloads and checks the update, closes, and opens again in the new version. If the new version does not start, the one you had is put back

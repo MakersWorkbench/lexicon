@@ -16,6 +16,10 @@ Lexicon knows every model, Blender file, material, texture, livery sheet, sound 
 
 Ids look like `my-game:models/crate.glb`. Use the id from a result; titles work only when one asset has that title.
 
+## Skills and tools for making things
+
+Before you work out how to make something, search `toolbox`: it holds skills (instructions) and tools (scripts, generators, programs) that belong to no one game. `toolbox_get` gives the instructions and files, `toolbox_use` puts one in a game. When a method worked and will be wanted again, offer to keep it with `toolbox_save`.
+
 ## Things that already work
 
 A **playable** is a booth, machine, character or vehicle kept together with the code that runs it: models, textures, sounds, rules, layout and tests.

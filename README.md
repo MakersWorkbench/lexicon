@@ -6,6 +6,10 @@ Lexicon finds every 3D model, sound, piece of music, Blender file, material and 
 
 ![The library](wiki/images/library-dark.webp)
 
+## New in 1.5.0
+
+**Skills and tools.** Keep the AI skills, scripts and generators you make things with beside your assets, with versions, tags and search. Add a folder or a `.skill` or `.zip` file, or find the skills already on your computer, then put one in any game. [How skills and tools work](https://github.com/MakersWorkbench/lexicon/wiki/Skills-and-Tools)
+
 ## New in 1.4.0
 
 **Update now.** When a new version is out, the app shows what changed. Choose **Update now** and it downloads the update, closes, and opens again in the new version, or choose **Update later**. If you have 1.3.0 or older, run the install command once more to get this. [How updating works](https://github.com/MakersWorkbench/lexicon/wiki/Updating)
@@ -34,6 +38,7 @@ Already have Lexicon? See [Updating](https://github.com/MakersWorkbench/lexicon/
 - **Know what depends on what.** Every line of code, scene, model and material that uses an asset.
 - **Go back.** Each change to an asset is stored. Compare two versions side by side, or restore one.
 - **Keep the working code too.** A booth, machine or character is stored with the code that runs it, so you can go back to how it played or [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Playables).
+- **Keep your skills and tools.** AI skills, scripts and generators [live beside your assets](https://github.com/MakersWorkbench/lexicon/wiki/Skills-and-Tools), ready for any game.
 - **Keep whole maps.** A city or a canyon is stored with its sources, licenses and build files, so you can [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Maps).
 - **Hear it.** Play [sound effects, music and voices](https://github.com/MakersWorkbench/lexicon/wiki/Audio), see their waveform and loudness, and get from a game's file back to its master.
 - **Find it.** Every asset is tagged automatically, and search understands typos and synonyms. Add your own tags, collections, statuses and notes.
