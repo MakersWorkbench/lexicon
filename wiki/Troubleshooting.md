@@ -62,9 +62,25 @@ Lexicon watches folders only while it is open. Run `lexicon scan` to look now. N
 
 **It is empty.** Push to it from the computer that has your games: `lexicon push`.
 
+**An invite does not work.** It works once, and for 7 days. Ask an admin for a **New link**.
+
+**The app will not connect to an address without https.** On your own network, open **With an address and a token** and tick the box that allows it. Over the internet, use https.
+
 **The library is gone after a deploy.** The volume is not mounted at `/data`.
 
 **A push stops with 413.** A server in front of Lexicon limits how much can be sent at once. Raise that limit.
+
+## Backup
+
+**My drive is not in the list.** Type its folder instead, such as `E:/`. The list shows drives connected by USB or in a card reader.
+
+**The drive is not plugged in, but it is.** Lexicon looks for its **Lexicon Backup** folder. If that was moved or deleted, choose the drive again.
+
+**A file is too large for the drive.** The drive is formatted as FAT32. Use exFAT.
+
+**Google asks me to sign in every week.** Your registration is still in **Testing**. See [Google Drive](Google-Drive-and-OneDrive#google-drive).
+
+**OneDrive says an administrator has to approve it.** That is a rule of your work or school. Ask them, or use a personal account.
 
 ## Space
 

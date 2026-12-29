@@ -9,6 +9,14 @@ Either way you see what changed and how to update.
 
 The check asks GitHub for Lexicon's newest release. It sends nothing about you, your computer or your library.
 
+## What's new
+
+The first time you open Lexicon after an update, a window shows what the new version brought, and every version you skipped. It opens once. **What's new** in the list on the left opens it again, and `lexicon whats-new` prints it.
+
+![What is new in this version](images/whats-new.webp)
+
+On a hosted Lexicon, each person sees it once in their own browser.
+
 ## Turning the daily check off
 
 Choose **Check for updates** and clear **Check once a day by itself**. Or run:

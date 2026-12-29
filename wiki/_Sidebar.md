@@ -23,8 +23,16 @@
 - [Command Line](Command-Line)
 - [API](API)
 - [Git and GitHub](Git-and-GitHub)
+
+**Back up and share**
+- [Backup](Backup)
+- [Google Drive and OneDrive](Google-Drive-and-OneDrive)
 - [S3 Storage](S3-Storage)
+
+**Work as a team**
+- [Teams](Teams)
 - [Local and Hosted](Local-and-Hosted)
+- [TrueNAS and Unraid](TrueNAS-and-Unraid)
 
 **Look after it**
 - [Security and Secrets](Security-and-Secrets)

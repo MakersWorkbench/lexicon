@@ -32,5 +32,11 @@ jobs:
           docker run -d --name lexicon -p 8080:8080 -e LEXICON_TOKEN="$(openssl rand -hex 32)" lexicon
           for i in $(seq 20); do curl -fs http://localhost:8080/healthz && break; sleep 1; done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/overview)" = 401
+      - name: Start it as the user TrueNAS gives its apps
+        run: |
+          mkdir library && sudo chown 568:568 library
+          docker run -d --name truenas --user 568:568 -v "$PWD/library:/data" -p 8081:8080 -e LEXICON_TOKEN="$(openssl rand -hex 32)" lexicon
+          for i in $(seq 20); do curl -fs http://localhost:8081/healthz && exit 0; sleep 1; done
+          docker logs truenas; exit 1
       - if: failure()
         run: docker logs lexicon

@@ -23,4 +23,6 @@ Ask first unless the request already names what to send and where.
 
 - `s3_share` uploads one asset and returns a link that expires. Anyone with the link can download it.
 - `github_release` attaches packed assets to a release and starts new ones as drafts.
-- `s3_backup` and `remote_push` copy the library. Run with `dry: true` first and give the size. A backup includes the code of playables. A push sends it only with `code: true`.
+- `cloud_share` does the same through Google Drive or OneDrive. That link works until `cloud_unshare`. `cloud_status` says what is connected.
+- `cloud_backup` backs up to `drive` (a USB drive), `icloud`, `google` or `onedrive`.
+- `s3_backup`, `cloud_backup` and `remote_push` copy the library. Run with `dry: true` first and give the size. A backup includes the code of playables. A push sends it only with `code: true`.

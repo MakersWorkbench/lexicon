@@ -10,6 +10,7 @@ Settings are in `config.json` in the Lexicon folder. Lexicon makes the file the 
 | `blender` | Full path of Blender, if Lexicon does not find it or you want another version | A text editor |
 | `s3` | Bucket, address and region. Never keys | `s3-setup` |
 | `remotes` | Hosted Lexicons and their addresses. Never tokens | `remote-add` |
+| `cloud` | Where [backups](Backup) go, and your client ids for [Google Drive and OneDrive](Google-Drive-and-OneDrive). Never sign-ins or secrets | `drive-setup`, `cloud-setup` |
 | `updates` | `false` turns the daily [update check](Updating) off | `update-auto` |
 
 A complete example:
@@ -41,6 +42,8 @@ None of these are needed for normal local use.
 | `LEXICON_TOKEN` | Hosted: the token that can do everything |
 | `LEXICON_READ_TOKEN` | Hosted: a token that can only look |
 | `LEXICON_REMOTE_TOKEN` | Local: the token for the hosted Lexicon you push to, instead of a saved one |
+| `LEXICON_GOOGLE_CLIENT_ID`, `LEXICON_GOOGLE_CLIENT_SECRET`, `LEXICON_ONEDRIVE_CLIENT_ID` | Your registrations for [Google Drive and OneDrive](Google-Drive-and-OneDrive), instead of saved ones |
+| `LEXICON_ICLOUD_FOLDER` | The iCloud Drive folder, if it is not in its usual place |
 | `LEXICON_UPDATES` | `off` stops the daily update check |
 | `LEXICON_UPDATES_URL` | Another address to ask for the newest release, for forks |
 | `LEXICON_NO_WATCH` | `1` stops Lexicon from watching folders while it is open |

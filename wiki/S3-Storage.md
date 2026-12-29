@@ -1,5 +1,7 @@
 Connect a storage bucket to share assets by link and to back up every version. Amazon S3, Cloudflare R2, Backblaze B2, MinIO, Railway buckets and other S3-compatible storage work.
 
+For something simpler, see [Backup](Backup) for USB drives and iCloud, and [Google Drive and OneDrive](Google-Drive-and-OneDrive).
+
 ## Set up
 
 **1. Make a bucket** with your provider, and keep it private. Lexicon shares through links that expire, so nothing needs to be public.
@@ -39,7 +41,7 @@ For anything other than AWS, add the address your provider gives you:
 
 ## Share an asset by link
 
-On the **Share** tab choose **Make a link**. Or:
+On the **Share** tab choose **Make a link**. If Google Drive or OneDrive is connected too, choose **S3 bucket**. Or:
 
 ```
 lexicon share <id> --hours 24
@@ -55,6 +57,8 @@ lexicon s3-unshare <key>
 An expired link stops working, but the file stays in the bucket until you remove it. Many providers can delete old files under `lexicon/shared/` for you with a lifecycle rule.
 
 ## Back up every version
+
+Choose **Backup** in the list on the left, or:
 
 ```
 lexicon backup --dry

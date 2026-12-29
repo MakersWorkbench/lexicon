@@ -5,6 +5,7 @@ RUN npm ci --omit=dev --no-fund --no-audit
 COPY src ./src
 COPY web ./web
 COPY wiki ./wiki
+COPY CHANGELOG.md ./
 ENV NODE_ENV=production LEXICON_MODE=hosted LEXICON_DATA=/data
 RUN mkdir /data
 EXPOSE 8080

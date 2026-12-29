@@ -27,6 +27,10 @@ test('a new version that does not start gives way to the old one', async () => {
 test('when the new version cannot be moved, the old one is put back and opened', async () => {
   const r = await run('missing', null); assert.equal(r.result.ok, false); assert.match(r.result.problem, /Nothing was changed/); assert.equal(r.running, 'old');
 });
+test('what is new covers every version since the last one seen, and always this one', async () => {
+  const { changes } = await import('../src/core/updates.js'), v = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, l = s => changes(s).releases.map(r => r.version);
+  assert.deepEqual(l(), [v], 'the changelog has this version'); assert.deepEqual(l(v), [v]); assert.deepEqual(l('99.0.0'), [v]); assert.deepEqual(l('1.4.0').slice(-2), ['1.6.0', '1.5.0']); assert.ok(changes().releases[0].text.length > 40); assert.ok(!changes().releases[0].text.includes('## '));
+});
 test('only the window app offers to install, and agents never can', async () => {
   const { call, ops } = await import('../src/ops.js'); assert.equal((await call('update_check', { remembered: true })).install, false); await assert.rejects(call('update_install'), /cannot update itself/); assert.equal(ops.update_install.noAgent, true);
 });

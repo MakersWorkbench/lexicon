@@ -1,0 +1,11 @@
+# TrueNAS 24.10 or newer: Apps, Discover Apps, the menu with three dots, Install via YAML. Paste this and change the two marked lines.
+# First make a dataset for the library, and give the user "apps" (568) permission to change it.
+services:
+  lexicon:
+    image: ghcr.io/makersworkbench/lexicon:latest
+    user: "568:568"
+    restart: unless-stopped
+    ports: ["8180:8080"]
+    volumes: ["/mnt/tank/lexicon:/data"] # change /mnt/tank/lexicon to your dataset
+    environment:
+      LEXICON_TOKEN: "" # put a secret of 20 or more characters between the quotes

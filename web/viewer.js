@@ -1,3 +1,4 @@
+import { BASE } from './base.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -11,7 +12,7 @@ import { PVRLoader } from 'three/addons/loaders/PVRLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-export const fileUrl = (hash, ext) => `/files/${hash}.${ext}`;
+export const fileUrl = (hash, ext) => `${BASE}/files/${hash}.${ext}`;
 const SLOT = { color: ['map'], normal: ['normalMap'], rough: ['roughnessMap'], metal: ['metalnessMap'], 'metal/rough': ['roughnessMap', 'metalnessMap'], ao: ['aoMap'], emissive: ['emissiveMap'], opacity: ['alphaMap'], height: ['bumpMap'], 'clearcoat clearcoat': ['clearcoatMap'], 'sheen sheenColor': ['sheenColorMap'] };
 const PACKED = { ktx2: null, dds: DDSLoader, ktx: KTXLoader, pvr: PVRLoader }; // pictures only a graphics card can unpack
 const V = () => new THREE.Vector3();
@@ -58,7 +59,7 @@ export class Viewer {
     if (view.kind === 'material') { root = await this.swatch(view); }
     else {
       const manager = new THREE.LoadingManager(), uris = view.uris || {}, byName = new Map(view.file.ext === 'fbx' ? Object.entries(uris).map(([k, v]) => [k.split('/').pop().toLowerCase(), v]) : []), url = fileUrl(view.file.hash, view.file.ext);
-      manager.setURLModifier(u => { const rel = decodeURIComponent(u.replace(location.origin, '').replace(/^\/?(files\/)?/, '')), h = uris[rel] || byName.get(rel.split(/[\\/]/).pop().toLowerCase()); return !h ? u : h.includes('.') ? `/files/${h}` : fileUrl(h, rel.split('.').pop()); }); manager.addHandler(/\.(tga|dds|bmp|psd|tiff?|exr|hdr)$/i, new THREE.TextureLoader(manager));
+      manager.setURLModifier(u => { const rel = decodeURIComponent(u.replace(location.origin, '').replace(BASE, '').replace(/^\/?(files\/)?/, '')), h = uris[rel] || byName.get(rel.split(/[\\/]/).pop().toLowerCase()); return !h ? u : h.includes('.') ? `${BASE}/files/${h}` : fileUrl(h, rel.split('.').pop()); }); manager.addHandler(/\.(tga|dds|bmp|psd|tiff?|exr|hdr)$/i, new THREE.TextureLoader(manager));
       if (view.file.ext === 'fbx') { root = await new FBXLoader(manager).loadAsync(url); clips = root.animations; }
       else if (view.file.ext === 'obj') root = await new OBJLoader(manager).loadAsync(url);
       else { const l = new GLTFLoader(manager); this.ktx.manager = manager; const k = new KTX2Loader(manager).setTranscoderPath('/lib/three/examples/jsm/libs/basis/').detectSupport(this.renderer); l.setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(this.draco); l.register(noEmptyTextures); const g = await l.loadAsync(url); root = g.scene; clips = g.animations; variants = g.userData?.gltfExtensions?.KHR_materials_variants?.variants?.map(v => v.name); this.parser = g.parser; k.dispose(); }

@@ -1,5 +1,6 @@
+import { BASE } from './base.js';
 /** Decodes a sound, measures it and draws its shape. The renderer uses this to make pictures, and the window uses it for versions that have none. */
-const fileUrl = f => `/files/${f.hash}.${f.ext}`, db = v => v > 0 ? +(20 * Math.log10(v)).toFixed(1) : null;
+const fileUrl = f => `${BASE}/files/${f.hash}.${f.ext}`, db = v => v > 0 ? +(20 * Math.log10(v)).toFixed(1) : null;
 
 /** Very long recordings are read at a lower rate, so that an hour of audio does not fill the memory. */
 export async function decode(file, seconds = 0) {

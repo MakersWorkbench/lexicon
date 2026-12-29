@@ -1,3 +1,4 @@
+import { BASE } from './base.js';
 import { decode, draw } from './wave.js';
 /** One sound plays at a time, wherever it was started. The volume here is only this page's own. */
 const el = new Audio(); el.preload = 'metadata'; let now = null, points = null, ticking = false;
@@ -8,7 +9,7 @@ try { el.volume = Math.min(1, Math.max(0, Number(localStorage.volume ?? 0.8))); 
 /** 0.42 s, 12 s or 3:05. `exact` keeps the hundredths of short sounds. */
 export function clock(s, exact) { if (s == null || !Number.isFinite(s)) return ''; if (s < 60) return `${exact ? +s.toFixed(2) : s < 10 ? s.toFixed(1) : Math.round(s)} s`; const t = Math.round(s), m = Math.floor(t / 60) % 60, h = Math.floor(t / 3600); return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(t % 60).padStart(2, '0')}`; }
 const playing = k => now === k && !el.paused;
-function load(key) { if (now === key) return; el.pause(); now = key; points = null; el.loop = false; el.src = `/files/${key}`; }
+function load(key) { if (now === key) return; el.pause(); now = key; points = null; el.loop = false; el.src = `${BASE}/files/${key}`; }
 const start = () => el.play().catch(e => { if (e.name !== 'AbortError') window.dispatchEvent(new CustomEvent('sound-failed')); });
 export function toggleSound(key = now) { if (!key) return; if (playing(key)) return el.pause(); load(key); if (el.ended) el.currentTime = 0; start(); }
 /** Stops what is playing, unless it is the sound that is about to be shown. */
@@ -42,6 +43,6 @@ export function soundStage(stage, d) {
   deck.addEventListener('moved', show); el.addEventListener('loadedmetadata', () => { if (now === key) show(); }, { once: true });
   if (part && v.seconds) for (const p of part) { const m = make('i', { className: 'edge', title: 'Loop point' }); m.style.left = `${p / v.seconds * 100}%`; strip.append(m); }
   el.addEventListener('error', () => { if (now === key && stage.isConnected) deck.replaceChildren(make('p', { textContent: 'This sound would not play. It may be damaged.' })); }, { once: true });
-  const mask = url => wave.style.setProperty('--wave', `url("${url}")`); if (v.large) mask(`/files/${v.large}.webp`); else { wave.hidden = true; const wait = make('p', { textContent: 'Reading the sound' }); strip.append(wait); decode(v.file, v.seconds).then(b => { mask(draw(b, 1600, 360, 5).toDataURL('image/webp', 0.9)); wave.hidden = false; wait.remove(); }).catch(e => { wait.textContent = e.message; }); }
+  const mask = url => wave.style.setProperty('--wave', `url("${url}")`); if (v.large) mask(`${BASE}/files/${v.large}.webp`); else { wave.hidden = true; const wait = make('p', { textContent: 'Reading the sound' }); strip.append(wait); decode(v.file, v.seconds).then(b => { mask(draw(b, 1600, 360, 5).toDataURL('image/webp', 0.9)); wave.hidden = false; wait.remove(); }).catch(e => { wait.textContent = e.message; }); }
   show(); if (!document.activeElement?.closest('#asset')) strip.focus({ preventScroll: true }); // or Space would still press the button on the card behind
 }

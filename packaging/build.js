@@ -17,7 +17,7 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const t of targets) {
   const [os, cpu] = t.split('-'), work = path.join(OUT, t), top = os === 'mac' ? 'Lexicon.app' : 'Lexicon', base = path.join(work, top), res = os === 'mac' ? path.join(base, 'Contents', 'Resources') : base, app = path.join(res, 'app');
   fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(app, { recursive: true });
-  for (const f of ['src', 'web', 'wiki', '.claude/skills', 'package.json', 'package-lock.json', 'LICENSE', 'NOTICE']) if (fs.existsSync(path.join(ROOT, f))) fs.cpSync(path.join(ROOT, f), path.join(app, f), { recursive: true });
+  for (const f of ['src', 'web', 'wiki', '.claude/skills', 'package.json', 'package-lock.json', 'LICENSE', 'NOTICE', 'CHANGELOG.md']) if (fs.existsSync(path.join(ROOT, f))) fs.cpSync(path.join(ROOT, f), path.join(app, f), { recursive: true });
   put(path.join(app, 'app.json'), JSON.stringify({ version, target: t }));
   run('npm', ['ci', '--omit=dev', '--no-fund', '--no-audit', '--ignore-scripts', `--os=${NAMES[os]}`, `--cpu=${cpu}`, ...(os === 'linux' ? ['--libc=glibc'] : [])], app);
   if (!fs.existsSync(path.join(app, 'node_modules', '@img', `sharp-${NAMES[os]}-${cpu}`))) throw new Error(`The picture library for ${t} was not installed`);

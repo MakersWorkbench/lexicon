@@ -16,6 +16,10 @@ Lexicon knows every model, Blender file, material, texture, livery sheet, sound 
 
 Ids look like `my-game:models/crate.glb`. Use the id from a result; titles work only when one asset has that title.
 
+## The team's library
+
+`remotes` lists hosted team libraries this computer is connected to. If there is one and nothing here fits, use `team_search`, look with `team_view`, and put the asset in a game with `team_copy`. Tell the person the license it reports.
+
 ## Skills and tools for making things
 
 Before you work out how to make something, search `toolbox`: it holds skills (instructions) and tools (scripts, generators, programs) that belong to no one game. `toolbox_get` gives the instructions and files, `toolbox_use` puts one in a game. When a method worked and will be wanted again, offer to keep it with `toolbox_save`.

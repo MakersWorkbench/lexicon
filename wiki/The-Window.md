@@ -8,13 +8,17 @@ The window has a list on the left, a search bar at the top, and your assets as p
 - **Categories:** what the assets on this page show, such as vehicles, buildings and props. Choose one to see only those, and choose it again to see everything. The list follows what you are looking at, so in one game it shows that game's categories. **Uncategorized** holds what Lexicon could not place. See [Categories](Search-and-Tags#categories).
 - **Games:** one entry for each game. **Add** beside the heading adds another.
 - **Downloaded:** assets you bought or downloaded, apart from your games. **Add** beside the heading adds a folder of them. See [Downloaded Assets](Adding-Games#downloaded-assets).
+- **Team libraries:** hosted Lexicons you are connected to. Choose one to look around in it. See [Teams](Teams).
 - **Collections:** sets you make yourself. See [Organizing](Organizing).
 - **Tags:** the tags people and agents have added.
 - **Notes:** your Obsidian vaults. See [Notes and Obsidian](Notes-and-Obsidian).
+- **Backup:** USB drives, iCloud, Google Drive, OneDrive and S3. See [Backup](Backup).
+- **Members:** on a hosted Lexicon, who is in the team. See [Teams](Teams).
 - **Problems:** things worth fixing. See [Organizing](Organizing#problems).
 - **Activity:** what you, your agents and Lexicon have done lately.
 - **Deleted assets:** files that are gone from a game but still stored. See [Versions](Versions#deleted-assets).
 - **API** opens the API docs, and **Guide** opens this guide.
+- **What's new:** what the latest version brought. It also opens by itself once after an update.
 - **Check for updates:** see [Updating](Updating).
 - **Switch to dark** or **Switch to light** changes the theme. Lexicon starts in the one your computer uses.
 
@@ -46,7 +50,7 @@ The viewer is on the left. See [Viewing Assets](Viewing-Assets). On the right ar
 - **Used in:** code lines, scenes and other assets that use it. See [Where an Asset Is Used](Where-an-Asset-Is-Used).
 - **Parts:** each part of the model. Choose one to see it alone.
 - **Versions:** every stored version. See [Versions](Versions).
-- **Share:** download, copy to another game, S3 link and git.
+- **Share:** download, copy to another game, a link to share, and git. In a team library, **Add to my game**.
 
 **Created** says where the date came from: the first git commit when there is one, otherwise the date on the file.
 

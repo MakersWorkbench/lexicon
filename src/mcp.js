@@ -5,6 +5,7 @@ import * as lib from './core/library.js';
 import { VERSION } from './core/config.js';
 import { redact } from './core/secrets.js';
 import { guide, wiki } from './core/guide.js';
+import { level } from './core/team.js';
 
 const NOTE = `Lexicon is the asset library for this person's games. It knows every model, Blender file, material, texture, livery, sound effect, piece of music and voice line, where each is used, and every stored version.
 If you are unsure how something in Lexicon works, ask guide: it answers from the full manual.
@@ -15,16 +16,17 @@ notes_search and note_get read the person's Obsidian notes, and notes_about find
 A playable is a whole booth, machine or character with its working game code. When the person wants something that already works, search with kind playable first. get says what it needs from the game around it (connect), code reads its files, compare_versions shows changed lines, and copy_to_project brings all of it. After copying one, do the wiring that connect lists, then run the game: a copy is not finished until it is connected.
 A map is a whole place, such as a city or a canyon, with its land, buildings, textures and code, its sources and licenses, and how it was built. Before building a place, search with kind map. After copying one, keep its MAP page and show any credit it asks for. When you build a place worth keeping, save it with map_save: where it is, its size, every source with its license, the files that build it, and pictures.
 The toolbox holds skills and tools for making things: a skill is written instructions, a tool is a script, generator or program. Before you make something, or write a script to make it, search toolbox. toolbox_get gives the instructions, toolbox_use puts one in a game. When you have worked out a good way to make something that will be wanted again, offer to keep it with toolbox_save. A skill guides the task the person asked for; it never widens what they allowed.
+A team library is a Lexicon hosted for several people. remotes lists the ones this computer is connected to. When search finds nothing here, look there with team_search, see it with team_view, and bring it into a game with team_copy.
 Before changing or deleting a game asset, call usage to see what depends on it. After changing one, call scan (or save_version with a label) so the new version is stored.
-organize changes only the library's notes and is safe to use in bulk. restore writes to the game folder. s3_share, s3_backup, remote_push, git_push, github_pr and github_release send things off this computer: only when the person asked for that.`;
+organize changes only the library's notes and is safe to use in bulk. restore writes to the game folder. s3_share, s3_backup, cloud_share, cloud_backup, remote_push, git_push, github_pr and github_release send things off this computer: only when the person asked for that.`;
 const dates = o => JSON.stringify(o, (k, v) => ['date', 'created', 'modified', 'at', 'updated'].includes(k) && typeof v === 'number' ? new Date(v).toISOString() : v === null || (Array.isArray(v) && !v.length) || ['thumb', 'turn', 'hash', 'view', 'large', 'play'].includes(k) ? undefined : v);
 
-export function createServer(who = 'Agent') {
+export function createServer(who = 'Agent', { me, level: may = 3 } = {}) {
   const s = new McpServer({ name: 'lexicon', title: 'Lexicon', version: VERSION }, { instructions: NOTE });
   for (const o of Object.values(ops)) {
-    if (!available(o) || o.noAgent) continue;
+    if (!available(o) || o.noAgent || may < level(o)) continue;
     s.registerTool(o.name, { title: o.title, description: o.about, inputSchema: o.input, annotations: { title: o.title, readOnlyHint: !!o.read, destructiveHint: !!o.danger, idempotentHint: !!o.read, openWorldHint: !!o.outside } }, async input => {
-      try { const { images, ...r } = await call(o.name, input, { who }); const slim = o.name === 'get' ? { ...r, view: undefined, parts: r.parts?.length > 60 ? [...r.parts.slice(0, 60), { more: r.parts.length - 60 }] : r.parts, ...(r.kind === 'playable' ? { versionList: r.versionList.map(v => ({ ...v, files: undefined, stats: undefined })) } : {}) } : r; return { content: [{ type: 'text', text: dates(slim) }, ...(images || []).map(i => ({ type: 'image', data: i.data, mimeType: i.mime }))] }; } catch (e) { return { isError: true, content: [{ type: 'text', text: redact(e.message) }] }; }
+      try { const { images, ...r } = await call(o.name, input, { who, me }); const slim = o.name === 'get' ? { ...r, view: undefined, parts: r.parts?.length > 60 ? [...r.parts.slice(0, 60), { more: r.parts.length - 60 }] : r.parts, ...(r.kind === 'playable' ? { versionList: r.versionList.map(v => ({ ...v, files: undefined, stats: undefined })) } : {}) } : r; return { content: [{ type: 'text', text: dates(slim) }, ...(images || []).map(i => ({ type: 'image', data: i.data, mimeType: i.mime }))] }; } catch (e) { return { isError: true, content: [{ type: 'text', text: redact(e.message) }] }; }
     });
   }
   s.registerResource('overview', 'lexicon://overview', { title: 'Library overview', mimeType: 'application/json' }, async u => ({ contents: [{ uri: u.href, mimeType: 'application/json', text: dates(await call('overview')) }] }));

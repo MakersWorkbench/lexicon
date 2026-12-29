@@ -41,7 +41,9 @@ A Lexicon that is open also serves MCP over HTTP at `http://localhost:4747/mcp`.
 claude mcp add lexicon --transport http https://your-address/mcp --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
-This saves the token in Claude Code's own settings file. It must be the full token, because agents can change things. The read-only token does not work here.
+This saves the token in Claude Code's own settings file. Get one of your own: on the hosted Lexicon choose **Members, Connect an app or agent**, and use the part of the link after the `#`. The agent gets your role, and a viewer's agent sees only the tools that change nothing.
+
+To put team assets in your games, connect the agent to the Lexicon on your computer instead, and [connect that to the team](Teams#use-team-assets-in-your-games). Only that one can write in your game folders.
 
 ## Things to ask
 
@@ -68,6 +70,8 @@ There is one tool for each thing Lexicon does. These matter most:
 | `organize`, `collection_save` | Tags, statuses, collections |
 | `notes_search`, `note_get`, `notes_about` | Your Obsidian notes |
 | `toolbox`, `toolbox_get`, `toolbox_save`, `toolbox_use` | [Skills and tools](Skills-and-Tools) for making things |
+| `team_search`, `team_view`, `team_copy` | A [team](Teams) library, and putting its assets in your game |
+| `cloud_status`, `cloud_backup` | [Backups](Backup) |
 | `guide` | How to use Lexicon, from these pages |
 
 The [MCP Reference](MCP-Reference) has all of them.

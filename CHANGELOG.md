@@ -1,5 +1,15 @@
 # Changes
 
+## 1.7.0
+
+- **Teams:** host a Lexicon and invite people with a link. Each person has a name and a role, and Activity shows who did what. No passwords or email server. [How teams work](https://github.com/MakersWorkbench/lexicon/wiki/Teams)
+- **Use hosted assets in your own games:** connect the Lexicon app to a team library, look around in it, and choose **Add to my game**. Agents can do the same
+- **Several people can send games** to one team library. Sending replaces only the games you send
+- **Back up to a USB stick or portable SSD,** with no account or internet. [How backups work](https://github.com/MakersWorkbench/lexicon/wiki/Backup)
+- **Back up to iCloud Drive, Google Drive or OneDrive.** Google Drive and OneDrive also make links to share. [Google Drive and OneDrive](https://github.com/MakersWorkbench/lexicon/wiki/Google-Drive-and-OneDrive)
+- **TrueNAS and Unraid:** a ready-made Docker image, with a template for each. [How to install them](https://github.com/MakersWorkbench/lexicon/wiki/TrueNAS-and-Unraid)
+- **What's new** opens once after an update, and is in the list on the left
+
 ## 1.6.0
 
 - **Shorter lists:** parts and working files are left out of lists and counts: what sits inside a model, the separate images of a texture set, raw bakes, and anything tagged `working file`. **Parts and working files** under the search bar shows them, as does `parts` in the API, the command line and for agents

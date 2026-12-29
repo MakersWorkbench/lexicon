@@ -4,7 +4,7 @@ Lexicon is an asset library for your games. It finds every 3D model, sound, piec
 
 It reads the files of Unity, Unreal, Godot, Roblox, Source, s&box, Three.js, PlayCanvas and [many other engines](File-Formats).
 
-It runs on your own computer. You can also host a copy so a team, or an agent on another machine, can look things up. People use the window, scripts use the command line and API, and AI agents use the MCP server. All of them can do the same things.
+It runs on your own computer. You can also host one for your [team](Teams), and put its assets straight into your own games. People use the window, scripts use the command line and API, and AI agents use the MCP server. All of them can do the same things.
 
 ![The library](images/library.webp)
 
@@ -35,8 +35,11 @@ It runs on your own computer. You can also host a copy so a team, or an agent on
 | Let Claude or another agent use my library | [MCP and Agents](MCP-and-Agents) |
 | Write a script | [Command Line](Command-Line) or [API](API) |
 | Commit asset changes, open a pull request | [Git and GitHub](Git-and-GitHub) |
-| Send someone a file, or back up to the cloud | [S3 Storage](S3-Storage) |
-| Share the library with a team | [Local and Hosted](Local-and-Hosted) |
+| Back up to a USB stick, portable SSD or iCloud | [Backup](Backup) |
+| Send someone a file by link | [Google Drive and OneDrive](Google-Drive-and-OneDrive) or [S3 Storage](S3-Storage) |
+| Share the library with a team, and use its assets | [Teams](Teams) |
+| Run it on a server | [Local and Hosted](Local-and-Hosted) |
+| Run it on TrueNAS or Unraid | [TrueNAS and Unraid](TrueNAS-and-Unraid) |
 | Know how keys and private data are handled | [Security and Secrets](Security-and-Secrets) |
 | Fix something that is not working | [Troubleshooting](Troubleshooting) |
 

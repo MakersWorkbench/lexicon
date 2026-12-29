@@ -55,6 +55,8 @@ A **hosted** one needs a token with every request:
 curl -H "Authorization: Bearer $LEXICON_TOKEN" https://your-address/api/v1/overview
 ```
 
+The token can be a shared one or a member's own key, from **Members, Connect an app or agent**. A member's key allows what their [role](Teams#roles) allows, and Activity shows their name.
+
 Never put a token in the address itself. Addresses end up in logs.
 
 ## Pictures and files

@@ -607,6 +607,143 @@ POST /api/v1/ops/s3_fetch_backup
 
 No options.
 
+### cloud_status
+
+Whether Google Drive, OneDrive, iCloud Drive and an external drive are set up, and when the library was last backed up to each. Changes nothing. Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_status
+```
+
+No options.
+
+### cloud_setup
+
+Lets Lexicon sign in to Google Drive or OneDrive as an app you registered there yourself. The secret, which only Google gives, is best typed at the command line prompt. Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_setup
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive` | google for Google Drive, or onedrive |
+| `client` (required) | text | Client id, or application id |
+| `secret` | text |  |
+
+### cloud_connect
+
+Opens the sign-in page of the service in your browser. Lexicon gets access to its own folder there, not to your other files. Making links on OneDrive needs access to all your files there, so it is asked for only when sharing is set. Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_connect
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive` | google for Google Drive, or onedrive |
+| `sharing` | yes or no | OneDrive only: also allow making links. Default: `false`. |
+
+### drives
+
+USB sticks, portable SSDs and memory cards that are plugged in, with their free space. Changes nothing. Local Lexicon only.
+
+```
+POST /api/v1/ops/drives
+```
+
+No options.
+
+### drive_setup
+
+Says which USB stick, portable SSD or other folder backups go to. Lexicon makes a folder called Lexicon Backup there, touches nothing else on it, and knows the drive again when its letter changes. Local Lexicon only.
+
+```
+POST /api/v1/ops/drive_setup
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `folder` | text | The drive or a folder on it, such as E:/. Not needed for icloud |
+| `service` | `drive`, `icloud` | icloud uses the iCloud Drive folder of this computer. Default: `"drive"`. |
+
+### cloud_disconnect
+
+Forgets the sign-in to Google Drive or OneDrive, or the choice of external drive, on this computer. Backups and shared files stay where they are. **Replaces or removes something.** Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_disconnect
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive`, `icloud`, `drive` | google for Google Drive, onedrive, icloud, or drive for an external drive |
+
+### cloud_backup
+
+Copies the whole version store to Google Drive, OneDrive, iCloud Drive or an external drive, skills and tools included. Only new files are sent, and code that holds a key is held back. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_backup
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive`, `icloud`, `drive` | google for Google Drive, onedrive, icloud, or drive for an external drive |
+| `dry` | yes or no | Default: `false`. |
+
+### cloud_fetch_backup
+
+Fetches stored versions and notes from a backup that are missing here. Adds; never overwrites newer notes. Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_fetch_backup
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive`, `icloud`, `drive` | google for Google Drive, onedrive, icloud, or drive for an external drive |
+| `library` | text | Which backup, when the drive holds those of several computers |
+
+### cloud_share
+
+Uploads an asset to your drive and returns a link anyone can open. The link works until you stop sharing it. **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_share
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive` | google for Google Drive, or onedrive |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `version` | whole number |  |
+
+### cloud_shares
+
+Files Lexicon shares through Google Drive or OneDrive. Changes nothing. Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_shares
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive` | google for Google Drive, or onedrive |
+
+### cloud_unshare
+
+Deletes a shared file from the drive, so its link stops working. The library copy stays. **Replaces or removes something.** **Sends something off this computer.** Local Lexicon only.
+
+```
+POST /api/v1/ops/cloud_unshare
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `service` (required) | `google`, `onedrive` | google for Google Drive, or onedrive |
+| `key` (required) | text |  |
+
 ## Git
 
 ### git_status
@@ -693,7 +830,7 @@ No options.
 
 ### remote_add
 
-Names a hosted Lexicon to push to. The token is best typed at the command line prompt or given as LEXICON_REMOTE_TOKEN. Local Lexicon only.
+Connects this Lexicon to a hosted one, to use its assets here and to send yours. Give an invite link, which works once, or an address and a token. The token is best typed at the command line prompt or given as LEXICON_REMOTE_TOKEN. Local Lexicon only.
 
 ```
 POST /api/v1/ops/remote_add
@@ -701,13 +838,26 @@ POST /api/v1/ops/remote_add
 
 | Option | Takes | About |
 | --- | --- | --- |
-| `name` (required) | text |  |
-| `url` (required) | text |  |
+| `name` | text | What to call it here |
+| `url` (required) | text | Its address, or a whole invite link |
 | `token` | text |  |
+| `insecure` | yes or no | Allow an address without https on your own private network. Default: `false`. |
+
+### remote_remove
+
+Forgets a hosted Lexicon and the key for it. Nothing there changes. **Replaces or removes something.** Local Lexicon only.
+
+```
+POST /api/v1/ops/remote_remove
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `name` (required) | text |  |
 
 ### remote_push
 
-Sends the catalog, pictures and current files to a hosted Lexicon. Old versions, Blender files, the code of playables, skills and tools, and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
+Sends the catalog, pictures and current files of your games to a hosted Lexicon. Games that others sent there stay as they are. Old versions, Blender files, the code of playables, skills and tools, and Obsidian notes go only if asked. Use dry first to see the size. **Sends something off this computer.** Local Lexicon only.
 
 ```
 POST /api/v1/ops/remote_push
@@ -716,11 +866,13 @@ POST /api/v1/ops/remote_push
 | Option | Takes | About |
 | --- | --- | --- |
 | `name` | text |  |
+| `games` | list | Project ids to send. All of them when left out |
 | `history` | yes or no | Also send old versions. Default: `false`. |
 | `sources` | yes or no | Also send Blender files, and the masters and projects of sounds. Default: `false`. |
 | `code` | yes or no | Also send the code and data of playables. Files that hold a key are held back. Default: `false`. |
 | `toolbox` | yes or no | Also send your skills and tools. Default: `false`. |
 | `notes` | yes or no | Also send the text of your Obsidian notes. Default: `false`. |
+| `replace` | yes or no | Put your copy of a game in place of one that someone else sent. Admins only. Default: `false`. |
 | `dry` | yes or no | Default: `false`. |
 
 ### remote_pull
@@ -734,6 +886,180 @@ POST /api/v1/ops/remote_pull
 | Option | Takes | About |
 | --- | --- | --- |
 | `name` | text |  |
+
+### team_search
+
+Finds assets in a hosted Lexicon this computer is connected to. Words and filters work as in search. See one with team_view, and bring it into a game with team_copy. Changes nothing. Local Lexicon only.
+
+```
+POST /api/v1/ops/team_search
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `query` | text |  |
+| `kind` | any of `map`, `playable`, `model`, `audio`, `blend`, `material`, `texture` |  |
+| `project` | list | Project ids there |
+| `parts` | yes or no | Also list parts and working files |
+| `limit` | whole number, from 1, up to 200 | Default: `30`. |
+| `offset` | whole number, from 0 | Default: `0`. |
+| `from` | text | Which hosted Lexicon, when you are connected to more than one |
+
+### team_get
+
+Everything a hosted Lexicon knows about one asset, as get gives for your own. Changes nothing. Local Lexicon only.
+
+```
+POST /api/v1/ops/team_get
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `version` | whole number |  |
+| `from` | text | Which hosted Lexicon, when you are connected to more than one |
+
+### team_view
+
+The picture a hosted Lexicon keeps of an asset. Changes nothing. Local Lexicon only.
+
+```
+POST /api/v1/ops/team_view
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `from` | text | Which hosted Lexicon, when you are connected to more than one |
+
+### team_copy
+
+Fetches an asset from a hosted Lexicon, with the textures, code and sounds it needs, and puts it in a folder of one of your games. The reply lists what still has to be connected, and its license when one is known. Never overwrites: if a different file is already there, nothing is copied. Local Lexicon only.
+
+```
+POST /api/v1/ops/team_copy
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `project` (required) | text | Id of your game on this computer |
+| `folder` (required) | text | Folder inside that game; . is the game itself |
+| `version` | whole number |  |
+| `recipe` | yes or no | For a map: also bring the files it was built with, and its pictures. Default: `false`. |
+| `from` | text | Which hosted Lexicon, when you are connected to more than one |
+
+### asset_files
+
+Every file an asset needs, by fingerprint, for an app that copies it into a game. Get each one from /files/{hash}.bin. Changes nothing.
+
+```
+POST /api/v1/ops/asset_files
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Asset id such as "my-game:models/crate.glb", or a title or file name that fits only one asset |
+| `version` | whole number |  |
+| `recipe` | yes or no | Default: `false`. |
+
+## Team
+
+### team
+
+The members of this hosted Lexicon and their roles. A viewer looks and downloads. An editor also organizes and sends games. An admin also manages people and removes games. Changes nothing.
+
+```
+POST /api/v1/ops/team
+```
+
+No options.
+
+### team_invite
+
+Makes a link that lets one person in, once, within 7 days. Send it to them yourself. For someone who is a member already, the link signs them in again.
+
+```
+POST /api/v1/ops/team_invite
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `name` (required) | text, at most 40 characters |  |
+| `role` | `viewer`, `editor`, `admin` | Default: `"editor"`. |
+
+### team_cancel
+
+Makes an invite link that was not used yet stop working.
+
+```
+POST /api/v1/ops/team_cancel
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `invite` (required) | text | Name or id |
+
+### team_role
+
+Makes a member a viewer, editor or admin. It counts from their next click.
+
+```
+POST /api/v1/ops/team_role
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `member` (required) | text | Name or id of a member |
+| `role` (required) | `viewer`, `editor`, `admin` |  |
+
+### team_remove
+
+Signs a member out everywhere and ends their access. The games they sent and what they said about assets stay. **Replaces or removes something.**
+
+```
+POST /api/v1/ops/team_remove
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `member` (required) | text | Name or id of a member |
+
+### team_key
+
+Makes a key of your own for the Lexicon app, an agent or a script, with your role. It is shown once.
+
+```
+POST /api/v1/ops/team_key
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `label` | text, at most 60 characters | Default: `"Lexicon app"`. |
+
+### team_key_remove
+
+Signs one browser, app or agent out. Members can do this for their own, and admins for everyone's. **Replaces or removes something.**
+
+```
+POST /api/v1/ops/team_key_remove
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `key` (required) | text | Id of the key, from team |
+
+### game_remove
+
+Takes a game that was sent here out of this hosted Lexicon. The computer it came from keeps it, and its stored versions stay in case it is sent again. **Replaces or removes something.**
+
+```
+POST /api/v1/ops/game_remove
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `id` (required) | text | Project id, such as my-game |
 
 ## Notes
 
@@ -832,6 +1158,18 @@ POST /api/v1/ops/vault_scan
 | `vaults` | list |  |
 
 ## Library
+
+### whats_new
+
+What this version of Lexicon brought, and the versions before it back to one you name. Changes nothing.
+
+```
+POST /api/v1/ops/whats_new
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `since` | text, at most 40 characters | A version, such as 1.5.0: everything after it |
 
 ### update_check
 

@@ -14,6 +14,11 @@ const FEED = process.env.LEXICON_UPDATES_URL || (REPO && `https://api.github.com
 export const automatic = () => !/^(off|0|false|no)$/i.test(process.env.LEXICON_UPDATES || '') && config().updates !== false;
 /** Whether version a comes after b. A pre-release such as 1.2.0-beta comes before 1.2.0. */
 export function newer(a, b) { const p = v => { const m = String(v).trim().match(/^v?(\d+)\.(\d+)(?:\.(\d+))?(-[\w.-]+)?/); return m && [+m[1], +m[2], +(m[3] || 0), m[4] ? 0 : 1]; }, x = p(a), y = p(b); if (!x || !y) return false; for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; }
+/** What the versions after SINCE brought, newest first, from the changelog that comes with Lexicon. Without SINCE, or when nothing is newer, only this version. */
+export function changes(since) {
+  let t = ''; try { t = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'); } catch { /* shown without it */ } const all = t.split(/^## /m).slice(1).map(s => ({ version: s.split(/\r?\n/, 1)[0].trim(), text: s.replace(/^.*\r?\n/, '').trim() })).filter(r => !newer(r.version, VERSION));
+  const l = since ? all.filter(r => newer(r.version, since)) : []; return { version: VERSION, releases: l.length ? l : all.filter(r => r.version === VERSION) };
+}
 const steps = () => HOSTED ? ['Redeploy this Lexicon from the new release. The library on its volume is kept.'] : APP ? ['Open Lexicon and choose Update now', `Or close Lexicon and run the install command from https://github.com/${REPO}#install again. Your library is kept`] : fs.existsSync(path.join(ROOT, '.git')) ? ['Close Lexicon', 'git pull', 'npm install', 'Open Lexicon again'] : ['Close Lexicon', 'Download the new release and copy it over this folder. Keep your config.json, adapters and data', 'npm install', 'Open Lexicon again'];
 export function status() { const s = getState('updates') || {}, available = newer(s.latest, VERSION); return { current: VERSION, latest: s.latest || null, available, checked: s.checked || null, automatic: automatic(), install: !!app, started: STARTED, ...(work ? { installing: work } : {}), ...(getState('updated') ? { result: getState('updated') } : {}), ...(s.error ? { problem: s.error } : {}), ...(s.note ? { note: s.note } : {}), ...(available ? { released: s.released, url: s.url, changes: s.changes, steps: steps() } : {}) }; }
 

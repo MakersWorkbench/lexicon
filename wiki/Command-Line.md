@@ -18,6 +18,9 @@ lexicon tag <id> <id> --add-tags hero     tag assets
 lexicon scan                              look for changes now
 lexicon problems                          things worth fixing
 lexicon guide "how do I add a vault"      ask this guide
+lexicon cloud-backup drive                back up to a USB drive
+lexicon team-search crate                 search your team's library
+lexicon whats-new                         what this version brought
 ```
 
 ## Naming an asset
@@ -25,6 +28,20 @@ lexicon guide "how do I add a vault"      ask this guide
 Every asset has an id, made of the game and the file: `my-game:models/crate.glb`. Search results show it. A title or file name works too, when only one asset has it. If several do, Lexicon lists their ids.
 
 Put a name with spaces in quotes.
+
+## Backups and teams
+
+| Command | Does |
+| --- | --- |
+| `drives`, `drive-setup <folder>` | Lists external drives, and chooses one for backups |
+| `drive-setup --service icloud` | Uses iCloud Drive |
+| `cloud-setup`, `cloud-connect` | Sets up [Google Drive or OneDrive](Google-Drive-and-OneDrive) |
+| `cloud-backup <where>`, `cloud-fetch-backup <where>` | Backs up and brings back. `<where>` is `drive`, `icloud`, `google` or `onedrive` |
+| `cloud-share <service> <id>` | Makes a link through `google` or `onedrive` |
+| `remote-add <link>` | Joins a [team](Teams) library with an invite link |
+| `team-search`, `team-get`, `team-view` | Look in it |
+| `team-copy <id> <game> <folder>` | Puts one of its assets in your game |
+| `push --games one,two` | Sends games to it |
 
 ## Options
 

@@ -3,14 +3,15 @@ Lexicon runs in one of two ways. Most people need only the first.
 | | Local | Hosted |
 | --- | --- | --- |
 | Runs on | Your computer | A server, such as Railway |
-| Who can open it | Only that computer | Anyone with a token |
-| Reads game folders and stores versions | Yes | No, it receives them from a local one |
+| Who can open it | Only that computer | People you [invite](Teams), and anyone with a token |
+| Reads game folders and stores versions | Yes | No, it receives them from the app |
 | Search, view in 3D, compare versions | Yes | Yes |
 | Tags, collections, statuses, notes | Yes | Yes |
 | Download, API, MCP | Yes | Yes |
-| Restore, git, Blender, copy to a game | Yes | No |
+| Put an asset in a game on your computer | Yes | Yes, [through the app](Teams#use-team-assets-in-your-games) |
+| Restore, git, Blender | Yes | No |
 
-The local Lexicon does the work and pushes to the hosted one.
+The app on your computer reads your games and sends them to the hosted one. It also brings assets from there into your games. [Teams](Teams) explains how people work together on it.
 
 ## Local
 
@@ -26,6 +27,10 @@ To use another port, set `"port"` in `config.json` or run `lexicon serve --port 
 4. Add a variable named `LEXICON_TOKEN`. Its value is a long secret that you make up. See below.
 5. Under **Networking**, generate a domain.
 6. Open the address and sign in with the token.
+
+## Host it on TrueNAS or Unraid
+
+See [TrueNAS and Unraid](TrueNAS-and-Unraid).
 
 ## Host it with Docker
 
@@ -65,13 +70,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 - `LEXICON_TOKEN` can do everything. It needs at least 20 characters, and a hosted Lexicon will not start without it.
-- `LEXICON_READ_TOKEN` is optional. It can look and download but change nothing. Give this one to people who only need to see things.
+- `LEXICON_READ_TOKEN` is optional. It can look and download but change nothing. It has no name, so for people it is better to [invite](Teams#invite-someone) them.
 
-To lock everyone out, change the token and restart. Everyone who was signed in has to sign in again.
+These two are shared, so nobody can tell who used them. Use the owner token to set things up, then invite people by name, yourself too.
+
+Changing a token and restarting signs out everyone who used that token. Members keep their own keys. Remove them under **Members**.
 
 ## Send your library to it
 
-On the computer that has the games:
+In the app, choose **Connect** beside **Team libraries**, paste an [invite link](Teams#join), and then choose **Send and manage, Send games**.
+
+With the owner token instead, on the computer that has the games:
 
 ```
 lexicon remote-add web https://your-address
@@ -85,6 +94,7 @@ A push sends the catalog, the pictures and the current files. Add what else you 
 
 | Option | Also sends |
 | --- | --- |
+| `--games one,two` | Not an extra: sends only these games |
 | `--history` | Every old version |
 | `--sources` | Blender files, and the masters and projects of sounds |
 | `--code` | The code of your [playables](Playables) and [maps](Maps), and the files that built a map. Without it, the hosted Lexicon shows them and their models, but not their code |
@@ -102,9 +112,7 @@ This merges tags, notes, statuses and collections made on the hosted copy. If bo
 
 ## More than one person
 
-Several people can look, tag and collect on a hosted Lexicon at once. It has tokens, not user accounts, so everyone with the full token has the same rights.
-
-If two people each push their own library to the same hosted Lexicon, the last push replaces the catalog. Have one computer do the pushing.
+Invite people, and each has a name and a role. Several people can send games: sending replaces only the games you send. See [Teams](Teams).
 
 ## Use it with an agent or a script
 

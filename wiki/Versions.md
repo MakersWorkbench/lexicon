@@ -46,7 +46,7 @@ If a file is deleted from a game, its versions stay. **Deleted assets** lists th
 Everything Lexicon has stored is in its `data` folder. It is not in git, and nothing else has a copy. Do one of these:
 
 - Copy the `data` folder with your normal backups. Close Lexicon first.
-- Back up to [S3](S3-Storage#back-up-every-version).
+- Use [Backup](Backup): a USB drive, iCloud Drive, Google Drive, OneDrive or S3.
 
 ## Disk space
 

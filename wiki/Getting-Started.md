@@ -114,4 +114,5 @@ Installed this way, your library is in the same folder: `config.json`, `adapters
 - [The Window](The-Window) shows what everything on screen does.
 - [Adding Games](Adding-Games) explains the settings that help Lexicon understand a game, such as where its code and old builds are.
 - [MCP and Agents](MCP-and-Agents) connects Claude Code or another agent.
-- Back up the `data` folder. It holds every stored version. See [Versions](Versions#backing-up).
+- [Backup](Backup) keeps a second copy on a USB drive, iCloud, Google Drive, OneDrive or S3.
+- [Teams](Teams) shares a library with other people.

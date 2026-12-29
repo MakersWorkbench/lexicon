@@ -6,6 +6,14 @@ Lexicon finds every 3D model, sound, piece of music, Blender file, material and 
 
 ![The library](wiki/images/library-dark.webp)
 
+## New in 1.7.0
+
+**Teams.** Host a Lexicon, invite people with a link, and give each a role. Connect the app to it and put your team's assets straight into your own games. [How teams work](https://github.com/MakersWorkbench/lexicon/wiki/Teams)
+
+**Backup.** To a USB stick or portable SSD, iCloud Drive, Google Drive, OneDrive or S3. [How backups work](https://github.com/MakersWorkbench/lexicon/wiki/Backup)
+
+**TrueNAS and Unraid.** A ready-made Docker image, and a template for each. [How to install them](https://github.com/MakersWorkbench/lexicon/wiki/TrueNAS-and-Unraid)
+
 ## New in 1.6.0
 
 **Shorter lists.** Lexicon shows the assets you would pick for a game, and leaves out what is only a piece of one: materials inside a model, the separate images of a texture set, bakes and drafts. **Parts and working files** shows them.
@@ -50,7 +58,9 @@ Already have Lexicon? See [Updating](https://github.com/MakersWorkbench/lexicon/
 - **Keep your notes close.** Search your Obsidian vaults beside your assets.
 - **Work with agents.** An MCP server lets Claude Code and others search, look at, tag and version assets. They can ask Lexicon how it works, too.
 - **Script it.** The `lexicon` command and REST API do everything the window does.
-- **Share it.** Links through S3, commits and releases through git and GitHub, and a hosted copy for your team.
+- **Work as a team.** [Host a library](https://github.com/MakersWorkbench/lexicon/wiki/Teams), invite people with a link, and use its assets in your own games.
+- **Back it up.** To a [USB drive, iCloud Drive, Google Drive, OneDrive or S3](https://github.com/MakersWorkbench/lexicon/wiki/Backup).
+- **Share it.** Links through Google Drive, OneDrive or S3, and commits and releases through git and GitHub.
 
 ![A model wearing a livery](wiki/images/livery.webp)
 
@@ -137,6 +147,10 @@ This prints the command that gives Claude Code, or another MCP client, Lexicon's
 ## Private by default
 
 Your library stays on your computer, and only your computer can open it. There is no account and no tracking. Lexicon asks GitHub once a day if there is a new version, which you can turn off. [Security and Secrets](https://github.com/MakersWorkbench/lexicon/wiki/Security-and-Secrets) covers how keys are handled.
+
+## Support
+
+Lexicon is free and open source. If it helps you make your game, you can [support its development](https://github.com/sponsors/CharlesJGantt) through GitHub Sponsors.
 
 ## Contributing
 

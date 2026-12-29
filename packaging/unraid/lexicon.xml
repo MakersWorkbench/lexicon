@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Lexicon</Name>
+  <Repository>ghcr.io/makersworkbench/lexicon:latest</Repository>
+  <Registry>https://github.com/MakersWorkbench/lexicon/pkgs/container/lexicon</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/MakersWorkbench/lexicon/issues</Support>
+  <Project>https://github.com/MakersWorkbench/lexicon</Project>
+  <Overview>An asset library for your games that a whole team can use: models in 3D, sounds, materials and textures, with every version. Send games to it from the Lexicon app on your computer.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/MakersWorkbench/lexicon/main/web/icon.png</Icon>
+  <Config Name="Port" Target="8080" Default="8180" Mode="tcp" Description="The port to open Lexicon on" Type="Port" Display="always" Required="true" Mask="false">8180</Config>
+  <Config Name="Library" Target="/data" Default="/mnt/user/appdata/lexicon" Mode="rw" Description="Where the library is kept. Back this folder up" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/lexicon</Config>
+  <Config Name="Owner token" Target="LEXICON_TOKEN" Default="" Mode="" Description="A secret of 20 or more characters that you make up. You sign in with it and invite everyone else" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+</Container>
