@@ -13,6 +13,7 @@ import {
   siRoblox,
   siBlender,
   siGithub,
+  siDiscord,
   siApple,
   siLinux,
   siDocker,
@@ -34,6 +35,7 @@ import { Menu, Agent, Installer } from "./controls";
 const repo = "https://github.com/MakersWorkbench/lexicon";
 const wiki = repo + "/wiki";
 const sponsor = "https://github.com/sponsors/CharlesJGantt";
+const discord = "https://discord.gg/rJekcNQzf9";
 const engines = [
   [siUnity, "Unity"],
   [siUnrealengine, "Unreal Engine"],
@@ -84,7 +86,11 @@ export default function Home() {
             <a href="#hosting">Hosting</a>
             <a href="#directory">Index</a>
             <Link href={wiki}>Docs</Link>
-            <a href={sponsor} className="sponsor">
+            <a href={discord} className="nav-icon">
+              <Mark icon={siDiscord} />
+              Discord
+            </a>
+            <a href={sponsor} className="nav-icon">
               <Heart size={16} />
               Sponsor
             </a>
@@ -298,7 +304,7 @@ export default function Home() {
           <Logo />
           <a href={repo}>GitHub</a>
           <a href={wiki}>Docs</a>
-          <a href="https://discord.gg/rJekcNQzf9">Discord</a>
+          <a href={discord}>Discord</a>
           <a href={repo + "/blob/main/LICENSE"}>Apache 2.0</a>
         </div>
       </footer>
