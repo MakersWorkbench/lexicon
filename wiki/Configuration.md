@@ -11,6 +11,7 @@ Settings are in `config.json` in the Lexicon folder. Lexicon makes the file the 
 | `s3` | Bucket, address and region. Never keys | `s3-setup` |
 | `remotes` | Hosted Lexicons and their addresses. Never tokens | `remote-add` |
 | `cloud` | Where [backups](Backup) go, and your client ids for [Google Drive and OneDrive](Google-Drive-and-OneDrive). Never sign-ins or secrets | `drive-setup`, `cloud-setup` |
+| `github` | `home` is the repository [Browse GitHub](Import-from-GitHub) opens first | `github-home` |
 | `updates` | `false` turns the daily [update check](Updating) off | `update-auto` |
 
 A complete example:

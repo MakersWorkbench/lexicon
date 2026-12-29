@@ -30,9 +30,21 @@ You do not need any of this to use Lexicon. It is for the curious, and for peopl
 
 A [map](Maps) starts from one code file. Lexicon follows its imports, then gathers every file that code loads. Names put together by the code are matched with the files in that folder. The place, sources, licenses and tips are what you or an agent wrote down, and are kept in `config.json`. All of it together makes one version.
 
+## How something procedural is kept
+
+A [procedural](Procedural) map or thing starts from one code file, and its files are gathered the same way. The seed, settings and results are what you or an agent wrote down. They are kept in `config.json`, and are part of its version. Lexicon reads the code but never runs it.
+
+## How GitHub is read
+
+[Browse GitHub](Import-from-GitHub) asks GitHub for the list of files at the newest commit, and picks out the kinds Lexicon knows. Files are downloaded only when a picture is needed, when you open one, or when you bring it in.
+
+- **Small pictures** are made three at a time for the cards you can see, for assets up to 25 MB. They and what you open are in `data/cache/github` for a week.
+- **What a model needs** is found by reading the model. The files it names are downloaded beside it, in the same folders as in the repository.
+- **The commit** is written down, so you know which state of the repository your files came from.
+
 ## Asset ids
 
-An id is the game and the path: `my-game:models/crate.glb`. Things inside a model have ids with `~`, such as `my-game:~material/wood-1a2b3c`. A [playable](Playables) is `my-game:~play/` and the file that starts it, and so is a [map](Maps). Moving or renaming a file makes a new asset. The old one goes to **Deleted assets**.
+An id is the game and the path: `my-game:models/crate.glb`. Things inside a model have ids with `~`, such as `my-game:~material/wood-1a2b3c`. A [playable](Playables) is `my-game:~play/` and the file that starts it, and so is a [map](Maps) or something [procedural](Procedural). Moving or renaming a file makes a new asset. The old one goes to **Deleted assets**.
 
 ## Versions
 
@@ -49,7 +61,7 @@ A version is a list of files and their fingerprints: the model and everything it
 | `src/scan/readers/` | One reader for each family of engine formats. Each turns a file into a GLB or a picture |
 | `src/render/` | Drawing pictures |
 | `src/app.js`, `packaging/` | The desktop app, how it is built, and its install scripts |
-| `src/integrations/` | S3, git and GitHub, hosted Lexicons |
+| `src/integrations/` | S3, git, GitHub imports, cloud drives, hosted Lexicons |
 | `web/` | The window and the 3D viewer |
 | `wiki/` | This guide, which `guide` answers from |
 | `scripts/` | Writes the reference pages |

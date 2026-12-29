@@ -3,6 +3,7 @@ dist/
 
 # Your library, settings and private add-ons
 data/
+imports/
 config.json
 adapters/
 assets/*.zip

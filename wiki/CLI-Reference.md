@@ -83,7 +83,7 @@ lexicon search [query] [options]
 
 ### get
 
-Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a sound: its length in seconds, channels, sample rate, loop points, loudness (LUFS), peak (dB) and the silence before it starts (lead). For a playable: every file it is made of, and what it needs from the game around it. For a map also: where it is, its size, its sources and licenses, and how it was built. Changes nothing. Short: `show`, `info`.
+Everything about one asset: size, triangles, dimensions, parts, materials, textures, skins, Blender source, versions, and each line of code or scene that uses it. For a sound: its length in seconds, channels, sample rate, loop points, loudness (LUFS), peak (dB) and the silence before it starts (lead). For a playable: every file it is made of, and what it needs from the game around it. For a map also: where it is, its size, its sources and licenses, and how it was built. For something procedural also: its seed, its settings and the results worth keeping. Changes nothing. Short: `show`, `info`.
 
 ```
 lexicon get <id> [options]
@@ -343,6 +343,33 @@ lexicon map-save [id] [options]
 | `--add` | list | Files to count as part of it |
 | `--leave` | list | Files to leave out of it |
 | `--plain` | yes or no | Turn it back into a playable, and forget the facts above |
+
+### procedural-save
+
+Something procedural is made by code from a seed and settings: a map, or a single thing such as a tree, a rock, a building or a texture. This keeps its code together with how to make one, its seed, each setting with the values it can take, and the results worth keeping. Give the id of a map or playable that is made this way, or a project and the code file that makes it. Lexicon stores the code and never runs it. What you leave out of the call stays as it was; an empty text or list takes it away. Local Lexicon only.
+
+```
+lexicon procedural-save [id] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--id` | text | A map or playable that is made by code |
+| `--project` | text | To make a new one: the game |
+| `--entry` | text | To make a new one: the code file that makes it, such as src/island.js |
+| `--as` | `map`, `thing` | For a new one: a whole place, or a single thing such as a tree. A thing when left out |
+| `--title` | text, at most 120 characters | Its name |
+| `--about` | text, at most 1000 characters | What it makes, in a sentence or two |
+| `--category` | text, at most 40 characters | Such as island, dungeon, tree, rock or building |
+| `--call` | text, at most 2000 characters | The code that makes one, such as new Island({ seed, size }).build(scene) |
+| `--seed` | text, at most 200 characters | The seed it normally uses |
+| `--repeats` | yes or no | Whether the same seed and settings always make the same result |
+| `--settings` | list of objects, at most 100 | Replaces the list of settings. Each has: `name` (As the code calls it), `value` (What it normally is), `from` (Lowest value), `to` (Highest value), `choices` (The only values it takes), `about` (What it changes). |
+| `--keep` | list of objects, at most 200 | Results worth keeping, added to the ones it has. Each has: `name` (One with this name is replaced), `seed`, `settings` (Only the settings that differ from normal), `picture` (A picture of it inside the game folder), `about`. |
+| `--drop` | list | Names of kept results to forget |
+| `--add` | list | Files to count as part of it |
+| `--leave` | list | Files to leave out of it |
+| `--plain` | yes or no | Forget that it is procedural. The map or playable stays |
 
 ### playable-hide
 
@@ -1206,6 +1233,72 @@ lexicon project-add <root> <name> [options]
 | `--downloaded` | yes or no | The folder holds bought or downloaded assets, not a game |
 | `--from` | text, at most 300 characters | For downloaded assets: the store, maker or web address |
 | `--license` | text, at most 200 characters | For downloaded assets: such as CC0 or Fab Standard License |
+
+### github-browse
+
+Lists the models, Blender files, textures and sounds in a GitHub repository with their sizes, and its license, without downloading them. here marks the ones that are in the library already. Look at one with github_look, and bring the ones you want with github_import. A private repository works when the gh program is signed in. Changes nothing. Local Lexicon only.
+
+```
+lexicon github-browse [repo] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--repo` | text, at most 500 characters | owner/name, or the web address of the repository or of a folder in it. The one set with github_home when left out |
+| `--folder` | text | Only this folder and the ones in it |
+| `--branch` | text, at most 200 characters | A branch, tag or commit; the main one when left out |
+| `--fresh` | yes or no | Ask GitHub again, instead of using an answer from the last ten minutes. Default: `false`. |
+| `--kind` | any of `model`, `blend`, `texture`, `audio` |  |
+| `--query` | text, at most 200 characters | Words that must be in the path |
+| `--limit` | whole number, from 1, up to 20000 | Default: `500`. |
+| `--offset` | whole number, from 0 | Default: `0`. |
+
+### github-home
+
+Sets the repository that Browse GitHub opens first, and that github_browse uses when none is named. Any other repository can still be browsed. Leave repo out to have none. Local Lexicon only.
+
+```
+lexicon github-home [repo]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--repo` | text, at most 500 characters | owner/name, or the web address of the repository or of a folder in it |
+
+### github-look
+
+Shows one asset of a GitHub repository before it is imported. It is downloaded to a temporary place, with the textures a model names, and does not join the library. Changes nothing. Local Lexicon only.
+
+```
+lexicon github-look <repo> <path> [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--repo` (required) | text, at most 500 characters | owner/name, or the web address of the repository or of a folder in it |
+| `--path` (required) | text | Its path from github_browse |
+| `--branch` | text, at most 200 characters | A branch, tag or commit; the main one when left out |
+| `--folder` | text | The folder it was found with, for a very large repository |
+| `--picture` | yes or no | false leaves the picture out. Default: `true`. |
+
+### github-import
+
+Downloads models, Blender files, textures and sounds from a GitHub repository, with the textures and other files a model names, and the license, and adds them to the library under Downloaded. Importing from the same repository again adds to what is there. A file that is already there stays as it is unless replace is set. Then copy_to_project puts one in a game. Local Lexicon only.
+
+```
+lexicon github-import <repo> [files] [options]
+```
+
+| Option | Takes | About |
+| --- | --- | --- |
+| `--repo` (required) | text, at most 500 characters | owner/name, or the web address of the repository or of a folder in it |
+| `--files` | list, at most 5000 | Paths, file names or patterns such as props/*.glb. Every model when left out, if there are 100 or fewer |
+| `--folder` | text | Only this folder and the ones in it |
+| `--branch` | text, at most 200 characters | A branch, tag or commit; the main one when left out |
+| `--all` | yes or no | Bring every model, even when there are more than 100. Default: `false`. |
+| `--also` | list, at most 60 | Patterns for other files to bring, such as textures/**, when a model does not name its textures |
+| `--replace` | yes or no | Put the version on GitHub in place of files that are already there. What is there now is stored first. Default: `false`. |
+| `--to` | text | Full path of a new or empty folder to keep them in. A folder of its own in the Lexicon folder when left out |
 
 ### project-remove
 

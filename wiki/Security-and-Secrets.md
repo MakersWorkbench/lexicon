@@ -39,7 +39,7 @@ AWS_SECRET_ACCESS_KEY_FILE=/run/secrets/aws_secret
 - It listens only on your own computer, and answers only to the name `localhost`.
 - Web pages from elsewhere cannot make it change anything.
 - **Any program running as you can use it.** That is the same trust as the files in your home folder.
-- It contacts the internet only for the [update check](Updating), and for what you ask: an update, S3, GitHub, Google Drive, OneDrive or a hosted Lexicon.
+- It contacts the internet only for the [update check](Updating), and for what you ask: an update, S3, GitHub, [browsing a repository](Import-from-GitHub), Google Drive, OneDrive or a hosted Lexicon.
 - A [backup](Backup) on a USB drive or in a cloud drive is not encrypted by Lexicon.
 
 ## A hosted Lexicon
@@ -56,6 +56,10 @@ AWS_SECRET_ACCESS_KEY_FILE=/run/secrets/aws_secret
 ## Files you did not make
 
 Lexicon opens Blender files with their scripts turned off. Even so, scan only folders you trust, as you would before opening files in Blender yourself. [Adapters](Adding-Games#adapters) are programs, so use only ones you have read.
+
+**From GitHub:** Lexicon downloads models, textures, sounds and license files from a repository. It never runs anything from it, and a file cannot land outside the folder it is meant for. Opening an odd or damaged model is still a risk with any program, so import from people you trust.
+
+**Procedural code** is stored and shown, and never run.
 
 ## If a key gets out
 

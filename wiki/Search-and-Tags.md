@@ -25,7 +25,7 @@ Press `/` and type. Search looks at names, tags, folders, part names, material n
 | `material:chrome` | Models with a material of that name |
 | `is:unused` | Also `is:used`, `is:favorite`, `is:animated`, `is:downloaded` |
 
-Mix them: `tag:vehicle -tanker kind:model`.
+Mix them: `tag:vehicle -tanker kind:model`. To find what your code makes from a seed, search for `tag:procedural`, or for the name of a setting or a kept result.
 
 ## Every asset has tags
 
@@ -36,6 +36,7 @@ Lexicon tags every asset by itself, from what the asset is. You see them in gray
 | Anything | Its kind, category, file type, and useful words from its name and folders |
 | Models | `low poly`, `high poly`, `animated`, `rigged`, `textured`, `has skins` |
 | Playables | `playable`, `working code`, `has tests`, `3d` |
+| Maps and things [made by code](Procedural) | `procedural` |
 | Sounds and music | `sound effect`, `music`, `voice`, `loop`, `mono`, `stereo`, `short`, `long`, `master` |
 | Materials | A color such as `red` or `brown`, `metallic`, `glossy`, `matte`, `transparent`, `glowing` |
 | Textures | `normal map`, `color map`, `roughness map`, and size as `1k`, `2k`, `4k` or `8k` |

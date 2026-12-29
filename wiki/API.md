@@ -20,7 +20,12 @@ curl "http://localhost:4747/api/v1/assets?query=truck&kind=model"
 GET   /api/v1/assets?query=truck
 GET   /api/v1/assets/{id}
 PATCH /api/v1/assets/{id}
+GET   /api/v1/github?repo=owner/name
+POST  /api/v1/github
+PUT   /api/v1/github
 ```
+
+The last three list the assets in a [GitHub repository](Import-from-GitHub), import the ones you name, and choose the repository that opens first. Something [procedural](Procedural) is saved with the operation `procedural_save`.
 
 **Operations** for everything. Each has a name, and takes its input as JSON:
 
@@ -67,6 +72,8 @@ GET /api/v1/assets/{id}/file
 ```
 
 `picture` returns WebP, drawn as you ask: any `angle`, `skin`, `version`, `part`, `shading` or `size`. Only a local Lexicon can draw. `file` returns the asset, or a zip when it needs textures beside it.
+
+`GET /api/v1/github/picture?repo=owner/name&path=props/lamp.glb` returns a small picture of an asset that is still on GitHub.
 
 ## Live events
 

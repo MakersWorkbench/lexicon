@@ -52,6 +52,19 @@ A **map** is a whole place, such as a city or a canyon, kept with its land, mode
 3. `map_save` makes one from the code file that draws the place, or turns a playable into one. Take sources and licenses from the game's own notes and files. If a license is not written down, leave it empty and say so: never guess.
 4. Read `unclear` and `problems` in the answer. Add missing files with `add`, then copy the map to an empty project and run it before saying it is complete.
 
+## Procedural maps and things
+
+Code that makes a map, or a thing such as a tree, a rock or a building, from a seed and settings.
+
+1. `search` with `tag: "procedural"` before writing a generator.
+2. `get` gives `procedural`: `call` (the code that makes one), `seed`, `settings` with the values each can take, and `results` worth keeping. `copy_to_project` brings the code and a page with all of this.
+3. `procedural_save` makes one from the code file, with `as` set to `map` or `thing`, or marks a map or playable that is there. Read names, usual values and ranges from the code. If the code sets no range, leave it out.
+4. Run the generator in its own game to try seeds. Lexicon never runs it. Save a picture of each good result inside the game folder, then add it with `keep`.
+
+## Assets on GitHub
+
+`github_browse` lists the models, Blender files, textures and sounds in a repository, or in the person's own first choice when no repository is named. `github_look` shows one before it is imported, and `github_import` downloads the chosen ones with the textures they name. They land under Downloaded, and `copy_to_project` puts one in a game. Import only what the person asked for, and tell them what `licenseNote` says. If a model comes without its textures, import it again with `also`, such as `textures/**`.
+
 ## Before changing an asset
 
 - `usage` first. It lists code lines, dependent assets, and the part names code asks for. Those part and material names must survive the change.

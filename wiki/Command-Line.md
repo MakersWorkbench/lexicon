@@ -29,6 +29,19 @@ Every asset has an id, made of the game and the file: `my-game:models/crate.glb`
 
 Put a name with spaces in quotes.
 
+## Procedural and GitHub
+
+| Command | Does |
+| --- | --- |
+| `procedural-save` | Adds or corrects something [made by code](Procedural), with its seed and settings |
+| `find "tag:procedural"` | Lists everything procedural |
+| `github-browse <repo>` | Lists the assets in a [GitHub repository](Import-from-GitHub). With no name, it lists the one that opens first |
+| `github-look <repo> <path>` | Shows one before you bring it in. Add `--out FOLDER` to save the picture |
+| `github-import <repo> <files>` | Brings assets into your library, with their textures and license |
+| `github-home <repo>` | Chooses the repository that opens first. With no name, none does |
+
+`<repo>` is `owner/name` or a web address, also of a folder in it.
+
 ## Backups and teams
 
 | Command | Does |

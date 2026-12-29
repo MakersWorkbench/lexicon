@@ -82,6 +82,8 @@ Paths are inside the game's folder. In `recipe`, `*` matches within one folder, 
 
 The answer says how many files of each sort it holds, what it could not work out (`unclear`), and anything to fix (`problems`). [MCP Reference](MCP-Reference#map_save) lists every input.
 
+A map that your code makes from a seed can also keep its settings and good seeds. See [Procedural](Procedural).
+
 ## Check that nothing is missing
 
 Look at the **Code** tab, or run `lexicon show <id>`. Then [copy it](#use-it-in-another-game) to an empty project and run it. That is the only sure test.

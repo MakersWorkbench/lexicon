@@ -52,6 +52,10 @@ lexicon github-release v1.2 --ids <id>,<id>
 
 Each asset is packed with the textures it needs. A new release starts as a draft, so you can look before anyone else does.
 
+## Bring in models from a repository
+
+See [Import from GitHub](Import-from-GitHub).
+
 ## Lexicon's versions and git
 
 They do different jobs. Lexicon stores every saved change to an asset, even ones you never commit, and reads old versions from git history too. Git holds your whole project, with messages, and shares it with others. Use both.

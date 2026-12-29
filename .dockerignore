@@ -3,10 +3,11 @@
 .claude
 .env*
 node_modules
-website
 adapters
 assets
 data
+imports
+website
 scripts
 test
 config.json

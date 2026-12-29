@@ -35,6 +35,8 @@ Keep assets you bought or got for free apart from your own. In the window, choos
 lexicon project-add "C:/Assets/City Pack" "City Pack" --downloaded --from "https://example.com/city-pack" --license "CC0"
 ```
 
+For models on GitHub, Lexicon can do the download too. See [Import from GitHub](Import-from-GitHub).
+
 **All downloaded** shows everything that came from somewhere else, in packs and in games. An asset in a game counts as downloaded when:
 
 - it is the same file as one in a pack you added. Its page then names the pack and its license
@@ -87,9 +89,10 @@ Use `/` in paths, on Windows too. Everything except `root` is relative to the ga
 | `categories` | Your game's own words for its [categories](Search-and-Tags#categories) |
 | `downloaded` | `true` when the folder is a pack of [downloaded assets](#downloaded-assets). For a game, patterns for the folders that hold some, or `false` to stop Lexicon guessing from folder names |
 | `from`, `license` | For a pack: where it came from, and its license |
+| `github` | For a pack [from GitHub](Import-from-GitHub): the repository, and the commit last imported from. Lexicon writes this |
 | `skins` | Rules that say which textures a model can wear. See [Skins and Liveries](Skins-and-Liveries#a-rule-for-texture-files) |
 | `kits` | Patterns for files that hold a set of separate pieces. The viewer spreads them out |
-| `playables` | Your corrections to its [playables](Playables#make-or-correct-one). Each has an `entry` file, and may have `title`, `add`, `leave`, `picture`, `hide`, `variant` when one file runs two, and `map` with the facts of a [map](Maps) |
+| `playables` | Your corrections to its [playables](Playables#make-or-correct-one). Each has an `entry` file, and may have `title`, `add`, `leave`, `picture`, `hide`, `variant` when one file runs two, `map` with the facts of a [map](Maps), and `procedural` with the seed and settings of something [made by code](Procedural) |
 | `facing` | Turns models that face the wrong way, such as `{ "models/cars/**": 180 }`, in degrees |
 | `robloxIds` | A JSON file of model names and their Roblox asset ids |
 | `adapter` | A small script for games that keep looks in code. See below |

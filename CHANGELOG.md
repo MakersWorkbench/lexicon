@@ -1,5 +1,10 @@
 # Changes
 
+## 1.8.0
+
+- **Procedural maps and things:** keep the code that makes an island, a dungeon, a tree or a rock, with its seed, its settings and the results worth keeping. Choose **Add** beside **Procedural**. [How it works](https://github.com/MakersWorkbench/lexicon/wiki/Procedural)
+- **Browse GitHub:** paste the address of a repository, look through its models, textures and sounds, and bring in the ones you select. Their license comes along. Any repository works, and you can choose one to open first. [How to import](https://github.com/MakersWorkbench/lexicon/wiki/Import-from-GitHub)
+
 ## 1.7.0
 
 - **Teams:** host a Lexicon and invite people with a link. Each person has a name and a role, and Activity shows who did what. No passwords or email server. [How teams work](https://github.com/MakersWorkbench/lexicon/wiki/Teams)

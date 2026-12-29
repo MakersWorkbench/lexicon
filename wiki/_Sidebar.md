@@ -4,6 +4,7 @@
 - [Getting Started](Getting-Started)
 - [The Window](The-Window)
 - [Adding Games](Adding-Games)
+- [Import from GitHub](Import-from-GitHub)
 
 **Use it**
 - [Search and Tags](Search-and-Tags)
@@ -12,6 +13,7 @@
 - [Audio](Audio)
 - [Playables](Playables)
 - [Maps](Maps)
+- [Procedural](Procedural)
 - [Skills and Tools](Skills-and-Tools)
 - [Where an Asset Is Used](Where-an-Asset-Is-Used)
 - [Organizing](Organizing)

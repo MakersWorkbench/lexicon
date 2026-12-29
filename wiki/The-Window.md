@@ -6,8 +6,11 @@ The window has a list on the left, a search bar at the top, and your assets as p
 
 - **Library:** models, [playables](Playables), [maps](Maps), [audio](Audio), Blender files, materials, textures, favorites and everything. **Livery sheets** and **Has skins** appear once you have some.
 - **Categories:** what the assets on this page show, such as vehicles, buildings and props. Choose one to see only those, and choose it again to see everything. The list follows what you are looking at, so in one game it shows that game's categories. **Uncategorized** holds what Lexicon could not place. See [Categories](Search-and-Tags#categories).
+- **Procedural:** maps and things your code makes from a seed. **Add** beside the heading adds one. See [Procedural](Procedural).
+- **Skills and tools:** what you make things with. See [Skills and Tools](Skills-and-Tools).
 - **Games:** one entry for each game. **Add** beside the heading adds another.
 - **Downloaded:** assets you bought or downloaded, apart from your games. **Add** beside the heading adds a folder of them. See [Downloaded Assets](Adding-Games#downloaded-assets).
+- **Browse GitHub,** under Downloaded: look through a repository and bring in the assets you select. See [Import from GitHub](Import-from-GitHub).
 - **Team libraries:** hosted Lexicons you are connected to. Choose one to look around in it. See [Teams](Teams).
 - **Collections:** sets you make yourself. See [Organizing](Organizing).
 - **Tags:** the tags people and agents have added.
@@ -47,6 +50,7 @@ The viewer is on the left. See [Viewing Assets](Viewing-Assets). On the right ar
 
 - **Details:** triangles, vertices, draw calls, dimensions, file, dates, tags, collections, notes, Blender source, materials and textures.
 - **Place:** for [maps](Maps), where it is, its sources and licenses, and how it was built.
+- **Procedural:** for something [made by code](Procedural), its seed, settings and the results worth keeping.
 - **Code** and **Connect:** for [playables](Playables) and maps, its files and what it needs.
 - **Used in:** code lines, scenes and other assets that use it. See [Where an Asset Is Used](Where-an-Asset-Is-Used).
 - **Parts:** each part of the model. Choose one to see it alone.

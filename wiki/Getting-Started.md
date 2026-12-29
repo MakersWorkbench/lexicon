@@ -113,6 +113,8 @@ Installed this way, your library is in the same folder: `config.json`, `adapters
 
 - [The Window](The-Window) shows what everything on screen does.
 - [Adding Games](Adding-Games) explains the settings that help Lexicon understand a game, such as where its code and old builds are.
+- [Import from GitHub](Import-from-GitHub) brings in models, textures and sounds from a repository.
+- [Procedural](Procedural) keeps the maps and things your code makes from a seed.
 - [MCP and Agents](MCP-and-Agents) connects Claude Code or another agent.
 - [Backup](Backup) keeps a second copy on a USB drive, iCloud, Google Drive, OneDrive or S3.
 - [Teams](Teams) shares a library with other people.

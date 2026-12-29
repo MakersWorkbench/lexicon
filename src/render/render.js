@@ -6,7 +6,7 @@ import { all, get, run } from '../core/db.js';
 import { HOSTED } from '../core/config.js';
 import { ensure, putBuffer, sha } from '../core/store.js';
 import { need, rows, viewOf } from '../core/library.js';
-import { isPack } from '../core/playable.js';
+import { isPack, picturesOf } from '../core/playable.js';
 import { WEB } from '../scan/kinds.js';
 
 const WAVE = 1; // the same for pictures of sounds
@@ -37,8 +37,8 @@ function keyOf(r) { if (r.kind === 'texture' && (WEB.has(r.ext) || r.ext === 'kt
 /** Assets whose picture is missing or out of date. */
 /** What still needs a picture. Pauses often, so the window is answered while a large library is gone through. */
 export async function pendingPictures(pid) {
-  const have = new Map(all('SELECT asset,key FROM thumbs').map(t => [t.asset, t.key])), out = []; let t = performance.now(); for (const r of rows().values()) { if (performance.now() - t > 20) { await new Promise(setImmediate); t = performance.now(); } if ((pid && r.project !== pid) || (isPack(r) && !r.meta.map?.pictures?.length)) continue; let k; try { k = keyOf(r); } catch { continue; } if (k && have.get(r.id) !== k) out.push([r, k]); }
-  const rank = { map: 0, model: 0, blend: 1, material: 2, audio: 3, texture: 4 }; return out.sort((a, b) => rank[a[0].kind] - rank[b[0].kind]);
+  const have = new Map(all('SELECT asset,key FROM thumbs').map(t => [t.asset, t.key])), out = []; let t = performance.now(); for (const r of rows().values()) { if (performance.now() - t > 20) { await new Promise(setImmediate); t = performance.now(); } if ((pid && r.project !== pid) || (isPack(r) && !picturesOf(r).length)) continue; let k; try { k = keyOf(r); } catch { continue; } if (k && have.get(r.id) !== k) out.push([r, k]); }
+  const rank = { map: 0, playable: 0, model: 0, blend: 1, material: 2, audio: 3, texture: 4 }; return out.sort((a, b) => rank[a[0].kind] - rank[b[0].kind]);
 }
 async function picture(r, key) {
   const save = o => run('INSERT OR REPLACE INTO thumbs VALUES(?,?,?,?,?,?,?,?)', r.id, key, o.still || null, o.turn || null, o.large || null, o.skins ? JSON.stringify(o.skins) : null, o.info ? JSON.stringify(o.info) : null, o.error || null);
@@ -48,6 +48,8 @@ async function picture(r, key) {
     save({ still: putBuffer(un(o.still)), turn: o.turn && putBuffer(un(o.turn)), skins: o.skins?.map(s => putBuffer(un(s))), info: o.info });
   } catch (e) { save({ error: e.message.slice(0, 300) }); }
 }
+/** The cover of a map or playable that is shown by a picture of its own, made at once since no browser is needed. */
+export async function cover(id) { const r = need(id), v = isPack(r) && picturesOf(r).length && viewOf(r); if (v && v.kind === 'texture' && WEB.has(v.file.ext)) await picture(r, keyOf(r)); }
 let working = null;
 export function pictures({ project, say = () => {} } = {}) {
   if (HOSTED) return Promise.resolve(0); if (working) return working;

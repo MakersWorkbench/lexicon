@@ -52,6 +52,8 @@ To put team assets in your games, connect the agent to the Lexicon on your compu
 - *What breaks if I rename the wheel part on this truck?*
 - *Do we already have an explosion sound under two seconds?*
 - *Add the canyon level to Lexicon as a map, with its sources and licenses.*
+- *Add my island generator to Lexicon as a procedural map, and write down what each setting does.*
+- *Look through this GitHub repository and show me the trees. Bring in the two that fit my game.*
 - *Tag everything in this game by what it is.*
 - *What changed between these two versions? Show me.*
 - *What do my notes say about the booths?*
@@ -69,6 +71,8 @@ There is one tool for each thing Lexicon does. These matter most:
 | `versions`, `compare_versions`, `save_version`, `restore` | History |
 | `organize`, `collection_save` | Tags, statuses, collections |
 | `notes_search`, `note_get`, `notes_about` | Your Obsidian notes |
+| `playable_save`, `map_save`, `procedural_save` | Keeping [working parts](Playables), [maps](Maps), and things [made by code](Procedural) with their seed and settings |
+| `github_browse`, `github_look`, `github_import` | Finding assets in a [GitHub repository](Import-from-GitHub), seeing them, and bringing them in |
 | `toolbox`, `toolbox_get`, `toolbox_save`, `toolbox_use` | [Skills and tools](Skills-and-Tools) for making things |
 | `team_search`, `team_view`, `team_copy` | A [team](Teams) library, and putting its assets in your game |
 | `cloud_status`, `cloud_backup` | [Backups](Backup) |
@@ -93,7 +97,7 @@ Three skills in `.claude/skills` teach Claude Code how to use the tools well:
 ## Staying in control
 
 - Each tool says whether it only reads, whether it replaces something, and whether it sends something off your computer. Your agent program uses that to decide when to ask you.
-- Agents are told not to share, push or restore unless you asked.
+- Agents are told not to share, push or restore unless you asked, to bring in from GitHub only what you asked for, and to tell you its license.
 - What an agent does appears in **Activity** under its name. Set the name with the `LEXICON_AGENT` environment variable.
 - Agents cannot set or read keys and tokens. See [Security and Secrets](Security-and-Secrets).
 - An agent can read everything in the library, including notes from any vault you add.

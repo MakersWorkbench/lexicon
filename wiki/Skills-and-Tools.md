@@ -24,6 +24,8 @@ lexicon toolbox-save --path "C:/scripts/packer" --type tool --run "python pack.p
 
 Folders such as `node_modules`, and private files such as `.env`, are left out. A file with a key in it is refused, and nothing is stored until you take the key out.
 
+A generator that is part of a game, and makes maps or things while the game runs, fits better under [Procedural](Procedural).
+
 ## Find one
 
 Search looks at names, tags, descriptions and the text of the page. `lexicon tools trees` does the same on the command line.

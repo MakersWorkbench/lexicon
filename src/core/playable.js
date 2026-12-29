@@ -11,6 +11,8 @@ export const isText = f => TEXT.test(f);
 export const isWork = f => ['code', 'data', 'test', 'recipe'].includes(f.role);
 /** Playables and maps: many files kept together, with the code that runs them. */
 export const isPack = r => r?.kind === 'playable' || r?.kind === 'map';
+/** Pictures of a map, or of what something procedural made. The first one is its cover. */
+export const picturesOf = r => r.meta.map?.pictures || r.meta.procedural?.pictures || [];
 /** The files that go into another game. What a map was built with, and its pictures, stay behind unless asked for. */
 export const travels = (files, recipe) => recipe ? files : files.filter(f => !['recipe', 'picture'].includes(f.role));
 /** Stored code and data that holds a key, in any version: fingerprint to path. These never leave this computer. */
@@ -54,13 +56,21 @@ export function connect(r) {
   const n = r.meta.needs || {}, sh = Object.entries(r.meta.shares || {}).filter(([f]) => isText(f)).map(([file, k]) => ({ file, games: k > 1 ? k : undefined }));
   return { start: n.start || [], calledFrom: r.meta.called || [], packages: n.packages || [], expects: n.around || [], shared: sh, notIncluded: [...(n.loads || []).map(file => ({ file, why: 'another game that this code starts. Copy it as well, or take it out of the code' })), ...(n.more || []).map(file => ({ file, why: 'only mentioned, so left out' })), ...(n.left || []).map(file => ({ file, why: 'taken out by hand' })), ...(n.missing || []).map(file => ({ file, why: 'asked for, but not in the game folder' }))], namedWhileRunning: n.joined || [] };
 }
+/** The values a setting can take, in words. */
+export const range = s => s.choices?.length ? `one of ${s.choices.join(', ')}` : s.from != null && s.to != null ? `from ${s.from} to ${s.to}` : s.from != null ? `${s.from} or more` : s.to != null ? `up to ${s.to}` : '';
 /** The same as a page to go with a copy. */
 export function connectText(r, v) {
-  const c = connect(r), m = r.meta.map, o = [`# ${r.title}: what to connect`, '', `Copied from ${r.project}${v?.n ? `, version ${v.n}` : ''}. The files keep the folders they had beside each other, so they still find one another.`, ''], add = (t, l) => { if (l.length) o.push(`## ${t}`, '', ...l, ''); };
+  const c = connect(r), m = r.meta.map, g = r.meta.procedural, o = [`# ${r.title}: what to connect`, '', `Copied from ${r.project}${v?.n ? `, version ${v.n}` : ''}. The files keep the folders they had beside each other, so they still find one another.`, ''], add = (t, l) => { if (l.length) o.push(`## ${t}`, '', ...l, ''); };
   if (m) {
     add('The place', [['Where', m.place], ['Size', m.size], ['Scale', m.scale]].filter(x => x[1]).map(([k, t]) => `- ${k}: ${t}`));
-    add('Credits and licenses', m.sources?.length ? ['Keep these with the map. Where a credit is given, show it to players.', '', ...m.sources.map(s => `- ${s.what}: ${s.url ? `[${s.from}](${s.url})` : s.from}. License: ${s.license || 'not known, so check before you publish'}.${s.credit ? ` Credit: "${s.credit}"` : ''}`)] : ['No sources are written down for this map. Check where its data came from before you publish.']);
+    add('Credits and licenses', m.sources?.length ? ['Keep these with the map. Where a credit is given, show it to players.', '', ...m.sources.map(s => `- ${s.what}: ${s.url ? `[${s.from}](${s.url})` : s.from}. License: ${s.license || 'not known, so check before you publish'}.${s.credit ? ` Credit: "${s.credit}"` : ''}`)] : g?.onlyCode ? ['It is made only by its code. No outside sources are written down.'] : ['No sources are written down for this map. Check where its data came from before you publish.']);
     add('Good to know', (m.tips || []).map(t => `- ${t}`));
+  }
+  if (g) {
+    const say = v => `\`${String(v).replaceAll('`', "'")}\``;
+    add('Make one', [...(g.call ? ['```', g.call, '```', ''] : []), ...(g.seed != null ? [`- Seed: ${say(g.seed)}`] : []), ...(g.repeats != null ? [g.repeats ? '- The same seed and settings always make the same result.' : '- The same seed can make a different result each time.'] : [])]);
+    add('Settings', (g.settings || []).map(s => `- ${say(s.name)}${s.value != null ? `: ${say(s.value)}` : ''}${range(s) ? `, ${range(s)}` : ''}${s.about ? `. ${s.about}` : ''}`));
+    add('Results worth keeping', (g.results || []).map(x => `- ${x.name}: ${[x.seed != null && `seed ${say(x.seed)}`, ...Object.entries(x.settings || {}).map(([k, v]) => `${k} ${say(v)}`)].filter(Boolean).join(', ') || 'the usual settings'}${x.about ? `. ${x.about}` : ''}`));
   }
   add('Start it', [...c.start.map(s => `- \`${s}\``), ...(c.calledFrom.length ? ['', 'The game it came from does it like this:', '', ...c.calledFrom.map(x => `- \`${x.file}:${x.line}\`: \`${x.text.replaceAll('`', "'")}\``)] : [])]);
   add('Install', c.packages.map(p => `- ${p.name}${p.version ? ` ${p.version}` : ''}`)); add('It expects', c.expects.map(x => `- ${x}`));

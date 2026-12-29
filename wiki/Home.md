@@ -26,6 +26,8 @@ It runs on your own computer. You can also host one for your [team](Teams), and 
 | Listen to sounds and music, and find their masters | [Audio](Audio) |
 | Keep a booth, machine or character with its working code | [Playables](Playables) |
 | Keep a city, canyon or other place, and use it in another game | [Maps](Maps) |
+| Keep maps and things your code makes from a seed | [Procedural](Procedural) |
+| Browse a GitHub repository and bring in its assets | [Import from GitHub](Import-from-GitHub) |
 | Keep AI skills, scripts and other tools for making things | [Skills and Tools](Skills-and-Tools) |
 | Know what would break if I change something | [Where an Asset Is Used](Where-an-Asset-Is-Used) |
 | Go back to how an asset was last week | [Versions](Versions) |

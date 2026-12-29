@@ -6,6 +6,14 @@ Lexicon finds every 3D model, sound, piece of music, Blender file, material and 
 
 ![The library](wiki/images/library-dark.webp)
 
+## New in 1.8.0
+
+**Browse GitHub.** Paste the address of a repository, look through its models, textures and sounds, and bring in the ones you select, with their textures and license. [How to import](https://github.com/MakersWorkbench/lexicon/wiki/Import-from-GitHub)
+
+![Looking through a repository on GitHub](wiki/images/github.webp)
+
+**Procedural maps and things.** Keep the code that makes an island, a dungeon or a tree, with its seed, its settings and the results worth keeping. [How it works](https://github.com/MakersWorkbench/lexicon/wiki/Procedural)
+
 ## New in 1.7.0
 
 **Teams.** Host a Lexicon, invite people with a link, and give each a role. Connect the app to it and put your team's assets straight into your own games. [How teams work](https://github.com/MakersWorkbench/lexicon/wiki/Teams)
@@ -51,6 +59,8 @@ Already have Lexicon? See [Updating](https://github.com/MakersWorkbench/lexicon/
 - **Go back.** Each change to an asset is stored. Compare two versions side by side, or restore one.
 - **Keep the working code too.** A booth, machine or character is stored with the code that runs it, so you can go back to how it played or [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Playables).
 - **Keep your skills and tools.** AI skills, scripts and generators [live beside your assets](https://github.com/MakersWorkbench/lexicon/wiki/Skills-and-Tools), ready for any game.
+- **Keep procedural maps and things.** The code that makes them stays with its seed, settings and the results you liked. [How it works](https://github.com/MakersWorkbench/lexicon/wiki/Procedural).
+- **Browse GitHub for assets.** Look through the models, textures and sounds in a repository, and bring in the ones you select, with their license. Any repository works, and one of your choice opens first. [How to import](https://github.com/MakersWorkbench/lexicon/wiki/Import-from-GitHub).
 - **Keep whole maps.** A city or a canyon is stored with its sources, licenses and build files, so you can [use it in another game](https://github.com/MakersWorkbench/lexicon/wiki/Maps).
 - **Hear it.** Play [sound effects, music and voices](https://github.com/MakersWorkbench/lexicon/wiki/Audio), see their waveform and loudness, and get from a game's file back to its master.
 - **Find it.** Every asset is tagged automatically, and search understands typos and synonyms. Add your own tags, collections, statuses and notes.

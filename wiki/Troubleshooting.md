@@ -52,6 +52,28 @@ Find what you see, and what to do about it.
 
 Lexicon watches folders only while it is open. Run `lexicon scan` to look now. Network drives often do not report changes, so scan by hand there.
 
+## GitHub
+
+**"That repository is empty."** Nothing has been added to it on GitHub yet. Choose **Browse** again once it has files.
+
+**"There is no public repository" with that name.** Check the spelling. For a private one, install the [GitHub CLI](https://cli.github.com) and run `gh auth login`.
+
+**"GitHub allows only so many questions an hour."** Without an account it answers 60 an hour. Wait, or run `gh auth login`.
+
+**New files do not show.** Lexicon remembers a repository for ten minutes. Choose **Browse** again to ask anew.
+
+**A card says "Open it to look".** The file is too large for a small picture, or it could not be drawn. Choose it to see it or read why.
+
+**An imported model is white.** It did not name its textures. Bring them in [with a pattern](Import-from-GitHub#if-textures-are-missing).
+
+## Procedural
+
+**"… is not a file in" the game.** Give the path from the game's folder, such as `src/island.js`.
+
+**The picture is missing.** Lexicon does not run the code, so it cannot draw a result. Save a screenshot inside the game folder and add it to a [kept result](Procedural#keep-a-good-result).
+
+**A file it needs is missing.** The code may put the file's name together while it runs. Add the file on the **Code** tab.
+
 ## Agents
 
 **The agent does not have Lexicon's tools.** Start a new session after connecting. In Claude Code, `claude mcp list` should show `lexicon` as connected. If you moved the Lexicon folder, connect again.

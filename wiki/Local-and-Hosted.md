@@ -9,6 +9,9 @@ Lexicon runs in one of two ways. Most people need only the first.
 | Tags, collections, statuses, notes | Yes | Yes |
 | Download, API, MCP | Yes | Yes |
 | Put an asset in a game on your computer | Yes | Yes, [through the app](Teams#use-team-assets-in-your-games) |
+| See [procedural](Procedural) maps and things | Yes | Yes. Their code only when sent with `--code` |
+| Add or change something procedural | Yes | No, do it in the app and send it again |
+| [Browse GitHub](Import-from-GitHub) and bring in assets | Yes | No, do it in the app and send the pack |
 | Restore, git, Blender | Yes | No |
 
 The app on your computer reads your games and sends them to the hosted one. It also brings assets from there into your games. [Teams](Teams) explains how people work together on it.

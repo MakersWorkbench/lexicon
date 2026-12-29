@@ -82,6 +82,10 @@ The check knows the common kinds of key, not every secret. See [Security and Sec
 
 If a playable is a whole place, such as a city or a canyon, choose **Make it a map** on its **Code** tab. A map also keeps where it is, its sources and licenses, and how it was built. See [Maps](Maps).
 
+## Made from a seed
+
+If the code makes something new from a seed, such as a tree or a building, choose **It is procedural** on its **Code** tab. It then also keeps the seed, the settings and the results worth keeping. See [Procedural](Procedural).
+
 ## What it does not do
 
 You cannot play a playable inside Lexicon. You see its model, read its code, and run it in your game.
