@@ -6,6 +6,6 @@ The marketing page has its own npm dependencies. From this directory with Node 2
 
 In MakersWorkbench/lexicon, select **Settings → Pages → GitHub Actions**. The Pages workflow builds on changes to the website on main and also runs manually. Only the exported site is uploaded. The desktop library and its database are not used during builds.
 
-The workflow reads the site origin and path from Pages at build time. The default URL is https://makersworkbench.github.io/lexicon/. When switching to `getlexicon.xyz`, set the domain in Pages settings and configure the apex DNS records using [GitHub's custom domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Run the Lexicon website workflow again to rebuild at the domain root. Enable HTTPS after the certificate is ready.
+The site deploys at https://getlexicon.xyz/ with no repository prefix. Leave NEXT_PUBLIC_BASE_PATH unset for this domain. Run `node verify-export.mjs` after building to check the exported stylesheet and script URLs before deploying.
 
 The three hero scenes are original illustrations. The product tour combines screenshots from Lexicon 1.7.0 with the model, parts, wireframe and note images from the project wiki. The agent diagrams are illustrative examples. Check replacement screenshots for private details before committing.
