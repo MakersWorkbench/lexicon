@@ -74,6 +74,22 @@ function Link({ href, children }) {
     </a>
   );
 }
+function EngineLogos() {
+  return (
+    <>
+      <div className="label">Supported engines and tools</div>
+      <div className="logos">
+        {engines.map(([icon, name]) => (
+          <span key={name}>
+            {icon ? <Mark icon={icon} /> : <Box aria-hidden />}
+            {name}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -150,31 +166,9 @@ export default function Home() {
             </div>
           </div>
         </Atmosphere>
-        <div className="strip" id="engines">
+        <div className="strip">
           <div className="wrap">
-            <div className="label">Supported engines and tools</div>
-            <div className="logos">
-              {engines.map(([icon, name]) => (
-                <span key={name}>
-                  {icon ? <Mark icon={icon} /> : <Box aria-hidden />}
-                  {name}
-                </span>
-              ))}
-            </div>
-            <dl className="engine-list">
-              {additionalEngines.map(([support, names]) => (
-                <div key={support}>
-                  <dt>{support}</dt>
-                  <dd>{names.map(name => <span key={name}>{name}</span>)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="format-note">
-              Support varies by file. Lexicon previews s&amp;box .vmdl files in
-              3D using their source meshes. For Unreal .uasset files, it shows
-              the saved thumbnail when available.{" "}
-              <Link href={wiki + "/File-Formats"}>Check your formats</Link>
-            </p>
+            <EngineLogos />
           </div>
         </div>
         <section className="wrap block" id="features">
@@ -284,6 +278,25 @@ export default function Home() {
         </section>
         <TeamStory />
         <Directory />
+        <section className="strip" id="engines" aria-label="Engine compatibility">
+          <div className="wrap">
+            <EngineLogos />
+            <dl className="engine-list">
+              {additionalEngines.map(([support, names]) => (
+                <div key={support}>
+                  <dt>{support}</dt>
+                  <dd>{names.map(name => <span key={name}>{name}</span>)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="format-note">
+              Support varies by file. Lexicon previews s&amp;box .vmdl files in
+              3D using their source meshes. For Unreal .uasset files, it shows
+              the saved thumbnail when available.{" "}
+              <Link href={wiki + "/File-Formats"}>Check your formats</Link>
+            </p>
+          </div>
+        </section>
         <section className="band" id="download">
           <div className="wrap block center">
             <div className="eyebrow">
