@@ -1,4 +1,5 @@
 "use client";
+import { additionalEngines } from "./engines";
 import { useState, useRef } from "react";
 import {
   Box,
@@ -319,9 +320,12 @@ const library = [
     [
       [
         "File formats",
-        "See which files open in 3D, which show a thumbnail, and which Lexicon can only list. The guide covers Unity, Unreal, Godot, Roblox, Source, s&box, Three.js, PlayCanvas, Babylon.js, and Defold.",
+        "Check 3D previews, thumbnails, and catalog support for Unity, Unreal Engine, Godot, Roblox, s&box, Three.js, PlayCanvas, and Blender.",
         "File-Formats",
       ],
+      ...additionalEngines.map(([support, names]) => [
+        support, names.join(", "), "File-Formats",
+      ]),
       [
         "MCP tools",
         "Connect over stdio or HTTP. Agents can compare versions and tag assets. Open Activity to see which agent made a change.",

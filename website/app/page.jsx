@@ -23,12 +23,11 @@ import {
   ArrowUpRight,
   Heart,
   Server,
-  HardDrive,
+  Box,
   Users,
   Cloud,
-  FolderSync,
-  Terminal,
 } from "lucide-react";
+import { additionalEngines } from "./engines";
 import Atmosphere from "./atmosphere";
 import { Tour, Trace, Directory } from "./showcase";
 import { Menu, Agent, Installer } from "./controls";
@@ -40,6 +39,7 @@ const engines = [
   [siUnity, "Unity"],
   [siUnrealengine, "Unreal Engine"],
   [siGodotengine, "Godot"],
+  [null, "s&box"],
   [siThreedotjs, "Three.js"],
   [siPlaycanvas, "PlayCanvas"],
   [siRoblox, "Roblox"],
@@ -150,17 +150,31 @@ export default function Home() {
             </div>
           </div>
         </Atmosphere>
-        <div className="strip">
+        <div className="strip" id="engines">
           <div className="wrap">
             <div className="label">Supported engines and tools</div>
             <div className="logos">
               {engines.map(([icon, name]) => (
                 <span key={name}>
-                  <Mark icon={icon} />
+                  {icon ? <Mark icon={icon} /> : <Box aria-hidden />}
                   {name}
                 </span>
               ))}
             </div>
+            <dl className="engine-list">
+              {additionalEngines.map(([support, names]) => (
+                <div key={support}>
+                  <dt>{support}</dt>
+                  <dd>{names.map(name => <span key={name}>{name}</span>)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="format-note">
+              Support varies by file. Lexicon previews s&amp;box .vmdl files in
+              3D using their source meshes. For Unreal .uasset files, it shows
+              the saved thumbnail when available.{" "}
+              <Link href={wiki + "/File-Formats"}>Check your formats</Link>
+            </p>
           </div>
         </div>
         <section className="wrap block" id="features">
