@@ -42,6 +42,7 @@ It runs on your own computer. You can also host one for your [team](Teams), and 
 | Run it on TrueNAS or Unraid | [TrueNAS and Unraid](TrueNAS-and-Unraid) |
 | Know how keys and private data are handled | [Security and Secrets](Security-and-Secrets) |
 | Fix something that is not working | [Troubleshooting](Troubleshooting) |
+| Ask a person | [Discord](https://discord.gg/rJekcNQzf9), in #lexicon-help |
 
 ## Ask instead of reading
 

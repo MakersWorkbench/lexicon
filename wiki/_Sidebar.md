@@ -38,6 +38,7 @@
 - [Security and Secrets](Security-and-Secrets)
 - [Updating](Updating)
 - [Troubleshooting](Troubleshooting)
+- [Help on Discord](https://discord.gg/rJekcNQzf9)
 
 **Reference**
 - [Configuration](Configuration)

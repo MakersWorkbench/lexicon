@@ -2,7 +2,7 @@
 
 Lexicon finds every 3D model, sound, piece of music, Blender file, material and texture in your game folders. It shows models in 3D, plays sounds, tells you where it is used, and keeps a copy of every version. It reads the files of Unity, Unreal, Godot, Roblox, Source, s&box, web engines and many more. It runs on your own computer, and AI agents can use it as well as you can.
 
-[Get started](https://github.com/MakersWorkbench/lexicon/wiki/Getting-Started) · [Wiki](https://github.com/MakersWorkbench/lexicon/wiki) · [API](https://github.com/MakersWorkbench/lexicon/wiki/API) · [MCP](https://github.com/MakersWorkbench/lexicon/wiki/MCP-and-Agents) · [Releases](https://github.com/MakersWorkbench/lexicon/releases)
+[Get started](https://github.com/MakersWorkbench/lexicon/wiki/Getting-Started) · [Wiki](https://github.com/MakersWorkbench/lexicon/wiki) · [API](https://github.com/MakersWorkbench/lexicon/wiki/API) · [MCP](https://github.com/MakersWorkbench/lexicon/wiki/MCP-and-Agents) · [Releases](https://github.com/MakersWorkbench/lexicon/releases) · [Discord](https://discord.gg/rJekcNQzf9)
 
 ![The library](wiki/images/library-dark.webp)
 
@@ -149,6 +149,8 @@ This prints the command that gives Claude Code, or another MCP client, Lexicon's
 Your library stays on your computer, and only your computer can open it. There is no account and no tracking. Lexicon asks GitHub once a day if there is a new version, which you can turn off. [Security and Secrets](https://github.com/MakersWorkbench/lexicon/wiki/Security-and-Secrets) covers how keys are handled.
 
 ## Support
+
+<a href="https://discord.gg/rJekcNQzf9"><img src="web/discord.svg" width="20" alt=""> <b>Join our Discord</b></a> for help, ideas and news. The other ways to get help are in [SUPPORT](SUPPORT.md).
 
 Lexicon is free and open source. If it helps you make your game, you can [support its development](https://github.com/sponsors/CharlesJGantt) through GitHub Sponsors.
 

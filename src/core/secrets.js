@@ -27,12 +27,12 @@ export const secretsIn = text => SURE.filter(([, re]) => { re.lastIndex = 0; con
 export function refuseSecrets(name, data) { const s = data.toString('latin1'); for (const [what, re] of SURE) { re.lastIndex = 0; if (re.test(s)) { re.lastIndex = 0; throw Object.assign(new Error(`${name} looks like it contains ${what}, so it was not sent or committed. Take it out of the file first.`), { status: 422 }); } } }
 
 // ---- tokens for hosted Lexicons, kept by the operating system
-const NAME = /^[\w-]{1,60}$/, TOKEN = /^[\w.~+/=-]{8,3800}$/, run = (cmd, args, input) => execFileSync(cmd, args, { input, encoding: 'utf8', windowsHide: true, timeout: 20000, env: cleanEnv(), stdio: ['pipe', 'pipe', 'ignore'] }).trim();
+const NAME = /^[\w-]{1,60}$/, TOKEN = /^[\w.~+/=-]{8,3800}$/, run = (cmd, args, input) => execFileSync(cmd, args, { input, encoding: 'utf8', windowsHide: true, timeout: 60000, env: cleanEnv(), stdio: ['pipe', 'pipe', 'ignore'] }).trim();
 const ps = (verb, input) => run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Add-Type -AssemblyName System.Security; $b = [Convert]::FromBase64String([Console]::In.ReadToEnd()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::${verb}($b, $null, 'CurrentUser'))`], input);
 const read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } }, seen = new Map();
 export const WHERE = { win32: 'encrypted for your Windows account', darwin: 'your macOS keychain', linux: 'your desktop keyring' }[process.platform];
 /** Any text, such as the long sign-ins of Google and Microsoft, in the letters every keychain takes. */
-export const keepText = (dir, name, text) => keep(dir, name, Buffer.from(text).toString('base64url')), recallText = (dir, name) => { const t = recall(dir, name); return t && Buffer.from(t, 'base64url').toString(); };
+export const keepText = (dir, name, text) => { try { return keep(dir, name, Buffer.from(text).toString('base64url')); } catch (e) { throw new Error(e.message.replace(/^The token/, 'The sign-in').replace(/ Set LEXICON_REMOTE.*$/, '')); } }, recallText = (dir, name) => { const t = recall(dir, name); return t && Buffer.from(t, 'base64url').toString(); };
 export function forget(dir, name) { if (!NAME.test(name)) return; seen.delete(name); try { if (process.platform === 'win32') { const f = path.join(dir, 'secrets.json'), { [name]: _, ...rest } = read(f); fs.writeFileSync(f, JSON.stringify(rest), { mode: 0o600 }); } else if (process.platform === 'darwin') run('security', ['delete-generic-password', '-s', 'lexicon', '-a', name]); else run('secret-tool', ['clear', 'service', 'lexicon', 'account', name]); } catch { /* it was not there */ } }
 export function keep(dir, name, token) {
   if (!NAME.test(name)) throw new Error('Use letters, numbers, - and _ in the name'); if (!TOKEN.test(token)) throw new Error('That does not look like a token'); const f = path.join(dir, 'secrets.json');

@@ -14,7 +14,7 @@ put(pack, 'dist/tower.gltf', tri('Tower')); put(pack, 'lamp.gltf', tri('Lamp'));
 put(game, 'models/lamp-post.gltf', fs.readFileSync(path.join(pack, 'lamp.gltf'))); put(game, 'models/sawblade.gltf', tri('Saw')); put(game, 'models/widget.gltf', tri('Widget')); put(game, 'vendor/kenney-cars/van.gltf', tri('Van')); put(game, 'store/rug.png', await noise(3)); put(game, 'src/game.js', "load('models/lamp-post.gltf');\n");
 const P = { id: 'game', name: 'game', engine: 'test', root: game.replaceAll('\\', '/'), sources: [], shipped: [], history: [], code: ['src'], ignore: [], downloaded: ['store/**'], categories: { trap: ['sawblade'] } }, save = p => fs.writeFileSync(process.env.LEXICON_CONFIG, JSON.stringify({ port: 0, projects: [p] })); save(P);
 const { call } = await import('../src/ops.js'), ids = async i => (await call('search', i)).items.map(x => x.id).sort(); let server;
-test.after(async () => { await new Promise(r => server ? (server.close(r), server.closeAllConnections()) : r()); (await import('../src/core/db.js')).db.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });
+test.after(async () => { await new Promise(r => server ? (server.close(r), server.closeAllConnections()) : r()); (await import('../src/core/db.js')).db.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }); });
 
 test('a pack is listed apart, keeps its source and license, and is read without looking for code', async () => {
   await call('scan'); const o = await call('project_add', { name: 'City Pack', root: pack, downloaded: true, from: 'https://example.com/city', license: 'CC0' }); assert.equal(o.project.engine, 'Asset pack'); assert.deepEqual(o.project.shipped, []);

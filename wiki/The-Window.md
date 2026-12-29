@@ -19,6 +19,7 @@ The window has a list on the left, a search bar at the top, and your assets as p
 - **Deleted assets:** files that are gone from a game but still stored. See [Versions](Versions#deleted-assets).
 - **API** opens the API docs, and **Guide** opens this guide.
 - **What's new:** what the latest version brought. It also opens by itself once after an update.
+- **Join our Discord:** help, ideas and news from other people who use Lexicon.
 - **Check for updates:** see [Updating](Updating).
 - **Switch to dark** or **Switch to light** changes the theme. Lexicon starts in the one your computer uses.
 

@@ -1,1 +1,1 @@
-Lexicon, by [TheMakersWorkbench](https://github.com/MakersWorkbench). Apache 2.0. [Report a problem](https://github.com/MakersWorkbench/lexicon/issues).
+Lexicon, by [TheMakersWorkbench](https://github.com/MakersWorkbench). Apache 2.0. [Get help on Discord](https://discord.gg/rJekcNQzf9). [Report a problem](https://github.com/MakersWorkbench/lexicon/issues).

@@ -9,6 +9,7 @@
 - **Back up to iCloud Drive, Google Drive or OneDrive.** Google Drive and OneDrive also make links to share. [Google Drive and OneDrive](https://github.com/MakersWorkbench/lexicon/wiki/Google-Drive-and-OneDrive)
 - **TrueNAS and Unraid:** a ready-made Docker image, with a template for each. [How to install them](https://github.com/MakersWorkbench/lexicon/wiki/TrueNAS-and-Unraid)
 - **What's new** opens once after an update, and is in the list on the left
+- **Join our Discord,** at the bottom left, for help and ideas
 
 ## 1.6.0
 

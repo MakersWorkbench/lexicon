@@ -88,4 +88,7 @@ Lexicon watches folders only while it is open. Run `lexicon scan` to look now. N
 
 ## Still stuck?
 
-[Open an issue](https://github.com/MakersWorkbench/lexicon/issues). Say what you did, what you saw, and your Lexicon, Node.js and system versions. Leave out keys and private paths.
+- **Ask on Discord:** [join TheMakersWorkbench](https://discord.gg/rJekcNQzf9) and post in **#lexicon-help**. The **Join our Discord** link at the bottom left of Lexicon goes there too.
+- **Report a bug:** [open an issue](https://github.com/MakersWorkbench/lexicon/issues).
+
+Say what you did, what you saw, and your Lexicon, Node.js and system versions. Leave out keys, tokens, invite links to your own library and private paths. Report security problems [privately](Security-and-Secrets#report-a-problem).

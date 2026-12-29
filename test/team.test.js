@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import keyring from './keyring.js';
+keyring();
 import { spawn } from 'node:child_process';
 const root = path.resolve(import.meta.dirname, '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lexicon-team-')), KEY = 'test-only-owner-token-000001', kids = [], sharp = (await import('sharp')).default;
 const png = (f, c) => { fs.mkdirSync(path.dirname(f), { recursive: true }); return sharp({ create: { width: 32, height: 32, channels: 3, background: c } }).png().toFile(f); };

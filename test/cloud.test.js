@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import keyring from './keyring.js';
+keyring();
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lexicon-cloud-')), game = path.join(dir, 'game'); fs.mkdirSync(game);
 const nodes = new Map(), codes = new Map(), up = new Map(), seen = { refresh: 0, busy: 0, chunks: 0, scopes: [] }; let n = 0, live = '', slow = 0, half = false, noLinks = false, base;
 const kidsOf = (p, svc) => [...nodes.values()].filter(x => x.parent === p && x.svc === svc), make = o => { const x = { id: `id${++n}`, at: new Date().toISOString(), data: null, ...o }; nodes.set(x.id, x); return x; };
