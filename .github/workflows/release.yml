@@ -97,9 +97,32 @@ jobs:
             *) app="$HOME/.local/share/lexicon-app";;
           esac
           node packaging/try-update.js "$app" dist
+  checked:
+    # Every install check has to pass. Only the Apple chip Mac may be missing, when GitHub has none free: then it is not waited for longer than four minutes.
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 100); do
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" -q '.jobs[] | select(.name | startswith("install (")) | "\(.status) \(.conclusion) \(.name)"' || true)
+            if echo "$jobs" | grep -E '^completed (failure|timed_out)'; then echo 'A check failed, so nothing is published'; exit 1; fi
+            left=$(echo "$jobs" | grep -v '^completed success ' || true)
+            if [ "$(echo "$jobs" | grep -c .)" = 5 ]; then
+              if [ -z "$left" ]; then echo 'Every check passed'; exit 0; fi
+              if [ "$i" -gt 24 ] && [ -z "$(echo "$left" | grep -vE '^(queued|completed cancelled) .*\(macos-latest\)$')" ]; then echo '::warning::GitHub had no Apple chip Mac free, so this is published without that check'; exit 0; fi
+            fi
+            sleep 10
+          done
+          echo "Not finished in time: $left"; exit 1
   publish:
     if: github.ref_type == 'tag'
-    needs: install
+    needs: checked
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,7 +142,7 @@ jobs:
   image:
     # The Docker image that the TrueNAS and Unraid templates use, for Intel, AMD and ARM servers.
     if: github.ref_type == 'tag'
-    needs: install
+    needs: checked
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
